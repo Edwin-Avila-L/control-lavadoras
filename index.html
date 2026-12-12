@@ -3,54 +3,161 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Control de Lavadoras</title>
+  <title>AVILAEXPRESS - Control de Lavadoras</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+
   <!-- Leaflet (Mapa gratuito) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <!-- SheetJS (Generador de Excel .xlsx) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-  <style>
-    :root { --primary: #0f62fe; --success: #198754; --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
-    header { background: var(--primary); color: white; padding: 14px 16px; text-align: center; font-weight: 700; font-size: 1.1rem; position: sticky; top: 0; z-index: 1000; }
-    
-    /* Navegación inferior estilo App */
-    nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #cbd5e1; z-index: 1000; }
-    nav button { flex: 1; padding: 12px 6px; border: none; background: none; font-size: 0.85rem; font-weight: 600; color: #64748b; cursor: pointer; }
-    nav button.active { color: var(--primary); border-top: 3px solid var(--primary); }
 
+  <style>
+    :root {
+      --negro: #111111;
+      --amarillo: #FFD000;
+      --naranja: #FF9900;
+      --degradado: linear-gradient(135deg, #FFD000 0%, #FF9900 100%);
+      --verde: #16a34a;
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --texto: #1e293b;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--texto); padding-bottom: 76px; }
+
+    /* PANTALLA DE CARGA ANIMADA (SPLASH) */
+    #splash {
+      position: fixed; inset: 0;
+      background: var(--negro);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #splash.oculto { opacity: 0; visibility: hidden; }
+    #splash img {
+      width: 120px; height: 120px; object-fit: contain;
+      background: var(--degradado);
+      padding: 14px; border-radius: 50%;
+      box-shadow: 0 0 30px rgba(255, 196, 0, 0.45);
+      animation: pulsoLogo 1.4s ease-in-out infinite;
+    }
+    #splash h2 {
+      color: var(--amarillo); margin: 18px 0 4px; letter-spacing: 2px; font-weight: 900; font-style: italic;
+    }
+    #splash p { color: #cbd5e1; margin: 0; font-size: 0.85rem; letter-spacing: 1px; }
+
+    @keyframes pulsoLogo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    /* ENCABEZADO AVILAEXPRESS */
+    header {
+      background: var(--negro);
+      color: white;
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      position: sticky; top: 0; z-index: 1000;
+      border-bottom: 4px solid var(--amarillo);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .header-logo {
+      width: 44px; height: 44px; object-fit: contain;
+      background: var(--degradado);
+      padding: 4px; border-radius: 50%;
+      transition: transform 0.3s ease;
+    }
+    .header-logo:active { transform: rotate(-8deg) scale(1.1); }
+    .header-text { text-align: left; }
+    .header-title {
+      font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; font-style: italic; line-height: 1.1;
+    }
+    .header-title span { color: var(--amarillo); }
+    .header-sub { font-size: 0.72rem; color: #cbd5e1; letter-spacing: 1.2px; }
+
+    /* NAVEGACIÓN INFERIOR */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--negro);
+      display: flex; border-top: 2px solid #262626; z-index: 1000;
+    }
+    nav button {
+      flex: 1; padding: 12px 6px; border: none; background: none;
+      font-size: 0.82rem; font-weight: 700; color: #94a3b8; cursor: pointer;
+      transition: all 0.2s;
+    }
+    nav button.active {
+      background: var(--degradado);
+      color: var(--negro);
+    }
+
+    /* CONTENEDORES Y TARJETAS */
     .view { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
     .view.active { display: block; }
-    .card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
-    
-    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; margin-top: 12px; }
-    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
-    .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 14px; color: white; background: var(--primary); }
-    .btn-gps { background: #334155; }
-    .btn-success { background: var(--success); }
-    .btn-sm { padding: 8px 12px; font-size: 0.85rem; margin-top: 6px; width: auto; display: inline-block; }
-    
-    #miniMap { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #cbd5e1; }
-    #liveMap { height: calc(100vh - 160px); width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; }
-    
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
-    .badge-active { background: #dbeafe; color: #1e40af; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
+      border-top: 3px solid var(--amarillo);
+    }
+
+    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.88rem; margin-top: 12px; color: #334155; }
+    input, select {
+      width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 1rem; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--naranja); }
+
+    /* BOTONES */
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 800; cursor: pointer; margin-top: 14px;
+      background: var(--degradado); color: var(--negro);
+      box-shadow: 0 3px 8px rgba(255, 153, 0, 0.25);
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-dark { background: var(--negro); color: var(--amarillo); box-shadow: none; }
+    .btn-success { background: var(--verde); color: white; box-shadow: none; }
+    .btn-sm { padding: 8px 12px; font-size: 0.82rem; margin-top: 6px; width: auto; display: inline-block; }
+
+    /* MAPAS */
+    #miniMap { height: 210px; width: 100%; border-radius: 10px; margin-top: 10px; border: 1.5px solid #cbd5e1; }
+    #liveMap { height: calc(100vh - 175px); width: 100%; border-radius: 12px; border: 2px solid var(--negro); }
+
+    /* ETIQUETAS Y LISTA ADMIN */
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; }
+    .badge-active { background: #fef08a; color: #854d0e; }
     .badge-done { background: #dcfce7; color: #166534; }
     .item-row { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
     .item-row:last-child { border-bottom: none; }
-    .coords-text { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+    .coords-text { font-size: 0.8rem; color: #64748b; margin-top: 6px; font-weight: 600; }
   </style>
 </head>
 <body>
 
-<header>Control de Lavadoras</header>
+<!-- PANTALLA DE CARGA -->
+<div id="splash">
+  <img src="logo.png" alt="AVILAEXPRESS">
+  <h2>AVILAEXPRESS</h2>
+  <p>CONTROL DE LAVADORAS</p>
+</div>
+
+<!-- ENCABEZADO -->
+<header>
+  <img src="logo.png" alt="Logo" class="header-logo">
+  <div class="header-text">
+    <div class="header-title"><span>AVILA</span>EXPRESS</div>
+    <div class="header-sub">CONTROL DE LAVADORAS</div>
+  </div>
+</header>
 
 <!-- VISTA 1: REGISTRAR ENTREGA -->
 <div id="view-registro" class="view active">
   <div class="card">
-    <h3 style="margin-top:0;">Nueva Entrega</h3>
-    
+    <h3 style="margin-top:0; color:var(--negro);">🧺 Nueva Entrega</h3>
+
     <label>Repartidor</label>
     <select id="repartidor"></select>
 
@@ -61,19 +168,19 @@
     <input type="text" id="direccion" placeholder="Ej: Calle 12 # 4-20, Barrio Centro">
 
     <label>Ubicación en el mapa</label>
-    <button type="button" class="btn btn-gps" onclick="capturarGPS()">📍 Capturar mi ubicación GPS</button>
+    <button type="button" class="btn btn-dark" onclick="capturarGPS()">📍 Capturar mi ubicación GPS</button>
     <div id="coordsInfo" class="coords-text">Toca el botón o arrastra el pin en el mapa.</div>
     <div id="miniMap"></div>
 
-    <button type="button" class="btn btn-success" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
+    <button type="button" class="btn" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
   </div>
 </div>
 
-<!-- VISTA 2: MAPA EN VIVO (PARA REPARTIDORES Y ADMIN) -->
+<!-- VISTA 2: MAPA EN VIVO -->
 <div id="view-mapa" class="view">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <strong id="contadorActivas">Cargando mapa...</strong>
-    <button class="btn btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+    <strong id="contadorActivas" style="color:var(--negro);">Cargando mapa...</strong>
+    <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
   </div>
   <div id="liveMap"></div>
 </div>
@@ -81,7 +188,7 @@
 <!-- VISTA 3: MODO ADMINISTRADOR -->
 <div id="view-admin" class="view">
   <div id="adminLogin" class="card">
-    <h3 style="margin-top:0;">Acceso Administrador</h3>
+    <h3 style="margin-top:0;">🔒 Acceso Administrador</h3>
     <label>Ingresa el PIN</label>
     <input type="password" id="pinInput" inputmode="numeric" placeholder="****">
     <button class="btn" onclick="verificarPin()">Entrar</button>
@@ -89,14 +196,14 @@
 
   <div id="adminPanel" style="display:none;">
     <div class="card">
-      <h3 style="margin-top:0;">Reporte por Fecha</h3>
+      <h3 style="margin-top:0;">📊 Reporte por Fecha</h3>
       <label>Selecciona el día:</label>
       <input type="date" id="fechaFiltro" onchange="renderAdminTabla()">
       <button class="btn btn-success" onclick="descargarExcel()">📥 Descargar Excel de esta fecha</button>
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">Registros del día</h3>
+      <h3 style="margin-top:0;">📋 Registros del día</h3>
       <div id="adminLista">Cargando...</div>
     </div>
   </div>
@@ -114,7 +221,7 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx52Rh1hxQH05OkfsZU9Wsb4KXNWvr6vkfbTFTPa142B98EB20mH6zVe6LXZiRQnGjF6w/exec";
   const PIN_ADMIN = "12345";
   const REPARTIDORES = ["Edwin", "Fernanda"];
-  const CENTRO_INICIAL = [6.7000, -72.7333]; // Coordenadas por defecto (Málaga)
+  const CENTRO_INICIAL = [6.7000, -72.7333]; // Málaga, Santander
   // =================================================
 
   let registros = [];
@@ -122,8 +229,12 @@
   let latActual = null, lngActual = null;
   let adminAutorizado = false;
 
-  // Inicializar al cargar
   window.onload = () => {
+    // Ocultar pantalla de carga después de 1.5 segundos
+    setTimeout(() => {
+      document.getElementById("splash").classList.add("oculto");
+    }, 1500);
+
     // Llenar repartidores
     const sel = document.getElementById("repartidor");
     REPARTIDORES.forEach(r => {
@@ -172,7 +283,7 @@
   function actualizarCoords(lat, lng) {
     latActual = lat.toFixed(6);
     lngActual = lng.toFixed(6);
-    document.getElementById("coordsInfo").textContent = `Ubicación lista: ${latActual}, ${lngActual}`;
+    document.getElementById("coordsInfo").textContent = `✅ Ubicación lista: ${latActual}, ${lngActual}`;
   }
 
   function capturarGPS() {
@@ -246,8 +357,8 @@
         👤 Entregó: ${r.Repartidor}<br>
         🕒 Hora: ${r.HoraEntrega} (${r.Fecha})<br>
         <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${r.Lat},${r.Lng}" target="_blank" style="text-align:center; background:#0f62fe; color:white; padding:6px; border-radius:6px; text-decoration:none; font-weight:600;">🧭 Cómo llegar</a>
-          <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#198754; color:white; border:none; padding:6px; border-radius:6px; font-weight:600; cursor:pointer;">✅ Marcar como Recogida</button>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${r.Lat},${r.Lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
+          <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
         </div>
       `;
       L.marker([parseFloat(r.Lat), parseFloat(r.Lng)]).bindPopup(popupHTML).addTo(markersLayer);
@@ -292,7 +403,7 @@
 
     contenedor.innerHTML = filtrados.map(r => `
       <div class="item-row">
-        <div style="display:flex; justify-content:space-between;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong>🧺 ${r.Lavadora}</strong>
           <span class="badge ${r.Estado === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
         </div>
@@ -326,7 +437,7 @@
     const hoja = XLSX.utils.json_to_sheet(filasExcel);
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, "Reporte");
-    XLSX.writeFile(libro, `Reporte_Lavadoras_${fecha}.xlsx`);
+    XLSX.writeFile(libro, `AVILAEXPRESS_${fecha}.xlsx`);
   }
 </script>
 </body>
