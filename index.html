@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AVILAEXPRESS - Control de Lavadoras</title>
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="icon" type="image/png" href="./logo.png">
+  <link rel="apple-touch-icon" href="./logo.png">
 
   <!-- Leaflet (Mapa gratuito) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -28,7 +28,7 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--texto); padding-bottom: 76px; }
 
-    /* PANTALLA DE CARGA ANIMADA (SPLASH) */
+    /* PANTALLA DE CARGA ANIMADA */
     #splash {
       position: fixed; inset: 0;
       background: var(--negro);
@@ -54,7 +54,7 @@
       50% { transform: scale(1.08); }
     }
 
-    /* ENCABEZADO AVILAEXPRESS */
+    /* ENCABEZADO */
     header {
       background: var(--negro);
       color: white;
@@ -68,9 +68,7 @@
       width: 44px; height: 44px; object-fit: contain;
       background: var(--degradado);
       padding: 4px; border-radius: 50%;
-      transition: transform 0.3s ease;
     }
-    .header-logo:active { transform: rotate(-8deg) scale(1.1); }
     .header-text { text-align: left; }
     .header-title {
       font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; font-style: italic; line-height: 1.1;
@@ -87,7 +85,6 @@
     nav button {
       flex: 1; padding: 12px 6px; border: none; background: none;
       font-size: 0.82rem; font-weight: 700; color: #94a3b8; cursor: pointer;
-      transition: all 0.2s;
     }
     nav button.active {
       background: var(--degradado);
@@ -119,14 +116,16 @@
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-dark { background: var(--negro); color: var(--amarillo); box-shadow: none; }
+    .btn-outline { background: #f1f5f9; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
     .btn-success { background: var(--verde); color: white; box-shadow: none; }
     .btn-sm { padding: 8px 12px; font-size: 0.82rem; margin-top: 6px; width: auto; display: inline-block; }
 
-    /* MAPAS */
-    #miniMap { height: 210px; width: 100%; border-radius: 10px; margin-top: 10px; border: 1.5px solid #cbd5e1; }
+    /* MAPA DESPLEGABLE */
+    #miniMapWrapper { display: none; margin-top: 10px; }
+    #miniMapWrapper.abierto { display: block; }
+    #miniMap { height: 220px; width: 100%; border-radius: 10px; border: 1.5px solid #cbd5e1; }
     #liveMap { height: calc(100vh - 175px); width: 100%; border-radius: 12px; border: 2px solid var(--negro); }
 
-    /* ETIQUETAS Y LISTA ADMIN */
     .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; }
     .badge-active { background: #fef08a; color: #854d0e; }
     .badge-done { background: #dcfce7; color: #166534; }
@@ -139,14 +138,14 @@
 
 <!-- PANTALLA DE CARGA -->
 <div id="splash">
-  <img src="logo.png" alt="AVILAEXPRESS">
+  <img src="./logo.png" alt="AVILAEXPRESS">
   <h2>AVILAEXPRESS</h2>
   <p>CONTROL DE LAVADORAS</p>
 </div>
 
 <!-- ENCABEZADO -->
 <header>
-  <img src="logo.png" alt="Logo" class="header-logo">
+  <img src="./logo.png" alt="Logo" class="header-logo">
   <div class="header-text">
     <div class="header-title"><span>AVILA</span>EXPRESS</div>
     <div class="header-sub">CONTROL DE LAVADORAS</div>
@@ -169,8 +168,12 @@
 
     <label>Ubicación en el mapa</label>
     <button type="button" class="btn btn-dark" onclick="capturarGPS()">📍 Capturar mi ubicación GPS</button>
-    <div id="coordsInfo" class="coords-text">Toca el botón o arrastra el pin en el mapa.</div>
-    <div id="miniMap"></div>
+    <button type="button" class="btn btn-outline" id="btnToggleMapa" style="margin-top:8px;" onclick="toggleMiniMap()">🗺️ Abrir mapa para ajustar pin</button>
+    <div id="coordsInfo" class="coords-text">Captura el GPS o abre el mapa para ubicar el pin.</div>
+
+    <div id="miniMapWrapper">
+      <div id="miniMap"></div>
+    </div>
 
     <button type="button" class="btn" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
   </div>
@@ -220,7 +223,7 @@
   // ================= CONFIGURACIÓN =================
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx52Rh1hxQH05OkfsZU9Wsb4KXNWvr6vkfbTFTPa142B98EB20mH6zVe6LXZiRQnGjF6w/exec";
   const PIN_ADMIN = "12345";
-  const REPARTIDORES = ["Edwin", "Fernanda"];
+  const REPARTIDORES = ["Fernanda", "Edwin"];
   const CENTRO_INICIAL = [6.7000, -72.7333]; // Málaga, Santander
   // =================================================
 
@@ -230,12 +233,10 @@
   let adminAutorizado = false;
 
   window.onload = () => {
-    // Ocultar pantalla de carga después de 1.5 segundos
     setTimeout(() => {
       document.getElementById("splash").classList.add("oculto");
     }, 1500);
 
-    // Llenar repartidores
     const sel = document.getElementById("repartidor");
     REPARTIDORES.forEach(r => {
       let opt = document.createElement("option");
@@ -243,7 +244,6 @@
       sel.appendChild(opt);
     });
 
-    // Fecha de hoy por defecto en Admin
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     document.getElementById("fechaFiltro").value = hoy;
 
@@ -264,6 +264,21 @@
     cargarDatos();
   };
 
+  function toggleMiniMap(forzarAbrir = false) {
+    const wrapper = document.getElementById("miniMapWrapper");
+    const btn = document.getElementById("btnToggleMapa");
+    const estaAbierto = wrapper.classList.contains("abierto");
+
+    if (forzarAbrir || !estaAbierto) {
+      wrapper.classList.add("abierto");
+      btn.textContent = "✖️ Cerrar mapa";
+      setTimeout(() => { miniMap.invalidateSize(); }, 150);
+    } else {
+      wrapper.classList.remove("abierto");
+      btn.textContent = "🗺️ Abrir mapa para ajustar pin";
+    }
+  }
+
   function cambiarVista(vista, btn) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
@@ -274,15 +289,17 @@
       setTimeout(() => { liveMap.invalidateSize(); }, 200);
       cargarDatos();
     } else if (vista === 'registro') {
-      setTimeout(() => { miniMap.invalidateSize(); }, 200);
+      if (document.getElementById("miniMapWrapper").classList.contains("abierto")) {
+        setTimeout(() => { miniMap.invalidateSize(); }, 200);
+      }
     } else if (vista === 'admin' && adminAutorizado) {
       cargarDatos();
     }
   }
 
   function actualizarCoords(lat, lng) {
-    latActual = lat.toFixed(6);
-    lngActual = lng.toFixed(6);
+    latActual = Number(lat).toFixed(6);
+    lngActual = Number(lng).toFixed(6);
     document.getElementById("coordsInfo").textContent = `✅ Ubicación lista: ${latActual}, ${lngActual}`;
   }
 
@@ -293,9 +310,9 @@
       pos => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
-        miniMap.setView([lat, lng], 17);
-        miniMarker.setLatLng([lat, lng]);
         actualizarCoords(lat, lng);
+        miniMarker.setLatLng([lat, lng]);
+        miniMap.setView([lat, lng], 17);
       },
       err => alert("No se pudo obtener el GPS. Asegúrate de dar permiso de ubicación."),
       { enableHighAccuracy: true, timeout: 10000 }
@@ -308,7 +325,7 @@
     const direccion = document.getElementById("direccion").value.trim();
 
     if (!lavadora || !direccion) return alert("Escribe el nombre de la lavadora y la dirección.");
-    if (!latActual || !lngActual) return alert("Primero captura la ubicación GPS o mueve el pin en el mapa.");
+    if (!latActual || !lngActual) return alert("Primero captura la ubicación GPS o abre el mapa y mueve el pin.");
 
     const btn = document.getElementById("btnGuardar");
     btn.disabled = true; btn.textContent = "Guardando...";
@@ -336,7 +353,7 @@
 
   async function cargarDatos() {
     try {
-      const res = await fetch(SCRIPT_URL);
+      const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
       registros = await res.json();
       renderMapa();
       if (adminAutorizado) renderAdminTabla();
@@ -345,24 +362,44 @@
     }
   }
 
+  function limpiarCoord(valor) {
+    if (valor === null || valor === undefined || valor === "") return NaN;
+    return parseFloat(String(valor).replace(",", ".").trim());
+  }
+
   function renderMapa() {
     markersLayer.clearLayers();
-    const activas = registros.filter(r => r.Estado === "En servicio" && r.Lat && r.Lng);
+    const activas = registros.filter(r => {
+      const estado = String(r.Estado || "").trim().toLowerCase();
+      const lat = limpiarCoord(r.Lat);
+      const lng = limpiarCoord(r.Lng);
+      return estado === "en servicio" && !isNaN(lat) && !isNaN(lng);
+    });
+
     document.getElementById("contadorActivas").textContent = `Lavadoras en la calle: ${activas.length}`;
 
+    const puntos = [];
     activas.forEach(r => {
+      const lat = limpiarCoord(r.Lat);
+      const lng = limpiarCoord(r.Lng);
+      puntos.push([lat, lng]);
+
       const popupHTML = `
         <strong>🧺 ${r.Lavadora}</strong><br>
         📍 ${r.Direccion}<br>
         👤 Entregó: ${r.Repartidor}<br>
         🕒 Hora: ${r.HoraEntrega} (${r.Fecha})<br>
         <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${r.Lat},${r.Lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
           <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
         </div>
       `;
-      L.marker([parseFloat(r.Lat), parseFloat(r.Lng)]).bindPopup(popupHTML).addTo(markersLayer);
+      L.marker([lat, lng]).bindPopup(popupHTML).addTo(markersLayer);
     });
+
+    if (puntos.length > 0) {
+      liveMap.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 });
+    }
   }
 
   async function marcarRecogida(id, nombre) {
@@ -405,14 +442,14 @@
       <div class="item-row">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong>🧺 ${r.Lavadora}</strong>
-          <span class="badge ${r.Estado === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
+          <span class="badge ${String(r.Estado).trim() === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
         </div>
         <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
         <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
           👤 ${r.Repartidor} | 🕒 Entrega: ${r.HoraEntrega}
           ${r.HoraRecogida ? `| ✅ Recogida: ${r.HoraRecogida}` : ''}
         </div>
-        ${r.Estado === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
+        ${String(r.Estado).trim() === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
       </div>
     `).join("");
   }
@@ -431,7 +468,7 @@
       "Repartidor": r.Repartidor,
       "Estado": r.Estado,
       "Hora Recogida": r.HoraRecogida || "Pendiente",
-      "Mapa": `https://www.google.com/maps?q=${r.Lat},${r.Lng}`
+      "Mapa": `https://www.google.com/maps?q=${limpiarCoord(r.Lat)},${limpiarCoord(r.Lng)}`
     }));
 
     const hoja = XLSX.utils.json_to_sheet(filasExcel);
