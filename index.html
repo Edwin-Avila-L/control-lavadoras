@@ -54,6 +54,21 @@
       50% { transform: scale(1.08); }
     }
 
+    /* PUNTO AZUL DE MI UBICACIÓN EN VIVO */
+    .mi-ubicacion-pin {
+      width: 18px; height: 18px;
+      background: #0f62fe;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 6px rgba(15, 98, 254, 0.28);
+      animation: pulsoGPS 1.8s infinite;
+    }
+    @keyframes pulsoGPS {
+      0% { box-shadow: 0 0 0 0 rgba(15, 98, 254, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(15, 98, 254, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(15, 98, 254, 0); }
+    }
+
     /* ENCABEZADO */
     header {
       background: var(--negro);
@@ -116,15 +131,16 @@
     }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-dark { background: var(--negro); color: var(--amarillo); box-shadow: none; }
+    .btn-blue { background: #0f62fe; color: white; box-shadow: none; }
     .btn-outline { background: #f1f5f9; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
     .btn-success { background: var(--verde); color: white; box-shadow: none; }
-    .btn-sm { padding: 8px 12px; font-size: 0.82rem; margin-top: 6px; width: auto; display: inline-block; }
+    .btn-sm { padding: 8px 11px; font-size: 0.8rem; margin-top: 0; width: auto; display: inline-block; }
 
-    /* MAPA DESPLEGABLE */
+    /* MAPA DESPLEGABLE Y MAPA EN VIVO */
     #miniMapWrapper { display: none; margin-top: 10px; }
     #miniMapWrapper.abierto { display: block; }
     #miniMap { height: 220px; width: 100%; border-radius: 10px; border: 1.5px solid #cbd5e1; }
-    #liveMap { height: calc(100vh - 175px); width: 100%; border-radius: 12px; border: 2px solid var(--negro); }
+    #liveMap { height: calc(100vh - 180px); width: 100%; border-radius: 12px; border: 2px solid var(--negro); }
 
     .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; }
     .badge-active { background: #fef08a; color: #854d0e; }
@@ -181,9 +197,12 @@
 
 <!-- VISTA 2: MAPA EN VIVO -->
 <div id="view-mapa" class="view">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <strong id="contadorActivas" style="color:var(--negro);">Cargando mapa...</strong>
-    <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+    <strong id="contadorActivas" style="color:var(--negro); font-size:0.9rem;">Cargando mapa...</strong>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-blue btn-sm" onclick="centrarEnMi(true)">🎯 Mi ubicación</button>
+      <button class="btn btn-dark btn-sm" onclick="cargarDatos()">🔄 Actualizar</button>
+    </div>
   </div>
   <div id="liveMap"></div>
 </div>
@@ -229,6 +248,8 @@
 
   let registros = [];
   let miniMap, miniMarker, liveMap, markersLayer;
+  let miMarcador = null, miCirculo = null, miPosActual = null;
+  let yaCentroEnUsuario = false;
   let latActual = null, lngActual = null;
   let adminAutorizado = false;
 
@@ -257,12 +278,121 @@
     });
 
     // Iniciar Mapa en Vivo
-    liveMap = L.map('liveMap').setView(CENTRO_INICIAL, 14);
+    liveMap = L.map('liveMap').setView(CENTRO_INICIAL, 15);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(liveMap);
     markersLayer = L.layerGroup().addTo(liveMap);
 
+    iniciarRastreoEnVivo();
     cargarDatos();
   };
+
+  // --- RASTREO GPS CONTINUO EN EL MAPA EN VIVO ---
+  function iniciarRastreoEnVivo() {
+    if (!navigator.geolocation) return;
+
+    const iconoUsuario = L.divIcon({
+      className: '',
+      html: '<div class="mi-ubicacion-pin"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    });
+
+    navigator.geolocation.watchPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const precision = pos.coords.accuracy;
+        miPosActual = [lat, lng];
+
+        if (!miMarcador) {
+          miMarcador = L.marker(miPosActual, { icon: iconoUsuario, zIndexOffset: 1000 })
+            .bindPopup("<strong>📍 Estás aquí</strong>")
+            .addTo(liveMap);
+          miCirculo = L.circle(miPosActual, {
+            radius: precision,
+            color: '#0f62fe',
+            fillColor: '#0f62fe',
+            fillOpacity: 0.12,
+            weight: 1
+          }).addTo(liveMap);
+        } else {
+          miMarcador.setLatLng(miPosActual);
+          miCirculo.setLatLng(miPosActual).setRadius(precision);
+        }
+
+        // Si el mapa en vivo está abierto y aún no se ha centrado en el usuario, lo centra automáticamente
+        if (document.getElementById("view-mapa").classList.contains("active") && !yaCentroEnUsuario) {
+          liveMap.setView(miPosActual, 16);
+          yaCentroEnUsuario = true;
+        }
+      },
+      err => console.warn("GPS continuo no disponible:", err.message),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+  }
+
+  function centrarEnMi(conAlerta = false) {
+    if (miPosActual) {
+      liveMap.setView(miPosActual, 17);
+      if (miMarcador) miMarcador.openPopup();
+    } else if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          miPosActual = [pos.coords.latitude, pos.coords.longitude];
+          liveMap.setView(miPosActual, 17);
+        },
+        () => {
+          if (conAlerta) alert("Activa el GPS del celular para ubicarte en el mapa.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  }
+
+  // --- FUNCIONES DE LIMPIEZA DE COORDENADAS, FECHAS Y HORAS ---
+  function limpiarCoord(valor) {
+    if (valor === null || valor === undefined || valor === "") return NaN;
+    let s = String(valor).trim().replace(/^'/, "").replace(",", ".");
+    const partes = s.split(".");
+    if (partes.length > 2) {
+      s = partes[0] + "." + partes.slice(1).join("");
+    }
+    let num = parseFloat(s);
+    if (isNaN(num)) return NaN;
+    if (Math.abs(num) > 180) {
+      num = num / 1000000;
+    }
+    return num;
+  }
+
+  function formatearFecha(valor) {
+    if (!valor) return "";
+    const s = String(valor).trim();
+    if (s.includes("T")) {
+      const d = new Date(s);
+      if (!isNaN(d)) {
+        return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+      }
+    }
+    return s;
+  }
+
+  function formatearHora(valor) {
+    if (!valor) return "";
+    const s = String(valor).trim();
+    if (s.includes("T")) {
+      const d = new Date(s);
+      if (!isNaN(d)) {
+        return d.toLocaleTimeString('es-CO', {
+          timeZone: 'America/Bogota',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      }
+    }
+    return s;
+  }
 
   function toggleMiniMap(forzarAbrir = false) {
     const wrapper = document.getElementById("miniMapWrapper");
@@ -286,7 +416,13 @@
     btn.classList.add('active');
 
     if (vista === 'mapa') {
-      setTimeout(() => { liveMap.invalidateSize(); }, 200);
+      setTimeout(() => {
+        liveMap.invalidateSize();
+        if (miPosActual) {
+          liveMap.setView(miPosActual, 16);
+          yaCentroEnUsuario = true;
+        }
+      }, 200);
       cargarDatos();
     } else if (vista === 'registro') {
       if (document.getElementById("miniMapWrapper").classList.contains("abierto")) {
@@ -362,11 +498,6 @@
     }
   }
 
-  function limpiarCoord(valor) {
-    if (valor === null || valor === undefined || valor === "") return NaN;
-    return parseFloat(String(valor).replace(",", ".").trim());
-  }
-
   function renderMapa() {
     markersLayer.clearLayers();
     const activas = registros.filter(r => {
@@ -382,13 +513,15 @@
     activas.forEach(r => {
       const lat = limpiarCoord(r.Lat);
       const lng = limpiarCoord(r.Lng);
+      const fechaLimpia = formatearFecha(r.Fecha);
+      const horaLimpia = formatearHora(r.HoraEntrega);
       puntos.push([lat, lng]);
 
       const popupHTML = `
         <strong>🧺 ${r.Lavadora}</strong><br>
         📍 ${r.Direccion}<br>
         👤 Entregó: ${r.Repartidor}<br>
-        🕒 Hora: ${r.HoraEntrega} (${r.Fecha})<br>
+        🕒 Hora: ${horaLimpia} (${fechaLimpia})<br>
         <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
           <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
           <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
@@ -397,7 +530,8 @@
       L.marker([lat, lng]).bindPopup(popupHTML).addTo(markersLayer);
     });
 
-    if (puntos.length > 0) {
+    // Solo encuadra las lavadoras si aún no tenemos tu ubicación GPS
+    if (!miPosActual && puntos.length > 0) {
       liveMap.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 });
     }
   }
@@ -430,7 +564,7 @@
 
   function renderAdminTabla() {
     const fecha = document.getElementById("fechaFiltro").value;
-    const filtrados = registros.filter(r => String(r.Fecha).startsWith(fecha));
+    const filtrados = registros.filter(r => formatearFecha(r.Fecha) === fecha);
     const contenedor = document.getElementById("adminLista");
 
     if (filtrados.length === 0) {
@@ -438,36 +572,40 @@
       return;
     }
 
-    contenedor.innerHTML = filtrados.map(r => `
-      <div class="item-row">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>🧺 ${r.Lavadora}</strong>
-          <span class="badge ${String(r.Estado).trim() === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
+    contenedor.innerHTML = filtrados.map(r => {
+      const horaEnt = formatearHora(r.HoraEntrega);
+      const horaRec = formatearHora(r.HoraRecogida);
+      return `
+        <div class="item-row">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>🧺 ${r.Lavadora}</strong>
+            <span class="badge ${String(r.Estado).trim() === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
+          </div>
+          <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
+          <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
+            👤 ${r.Repartidor} | 🕒 Entrega: ${horaEnt}
+            ${horaRec ? `| ✅ Recogida: ${horaRec}` : ''}
+          </div>
+          ${String(r.Estado).trim() === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
         </div>
-        <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
-        <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
-          👤 ${r.Repartidor} | 🕒 Entrega: ${r.HoraEntrega}
-          ${r.HoraRecogida ? `| ✅ Recogida: ${r.HoraRecogida}` : ''}
-        </div>
-        ${String(r.Estado).trim() === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   function descargarExcel() {
     const fecha = document.getElementById("fechaFiltro").value;
-    const filtrados = registros.filter(r => String(r.Fecha).startsWith(fecha));
+    const filtrados = registros.filter(r => formatearFecha(r.Fecha) === fecha);
 
     if (filtrados.length === 0) return alert("No hay datos en esa fecha para descargar.");
 
     const filasExcel = filtrados.map(r => ({
-      "Fecha": r.Fecha,
-      "Hora Entrega": r.HoraEntrega,
+      "Fecha": formatearFecha(r.Fecha),
+      "Hora Entrega": formatearHora(r.HoraEntrega),
       "Lavadora": r.Lavadora,
       "Dirección": r.Direccion,
       "Repartidor": r.Repartidor,
       "Estado": r.Estado,
-      "Hora Recogida": r.HoraRecogida || "Pendiente",
+      "Hora Recogida": formatearHora(r.HoraRecogida) || "Pendiente",
       "Mapa": `https://www.google.com/maps?q=${limpiarCoord(r.Lat)},${limpiarCoord(r.Lng)}`
     }));
 
