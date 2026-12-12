@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Control de Lavadoras</title>
+  <!-- Leaflet (Mapa gratuito) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- SheetJS (Generador de Excel .xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root { --primary: #0f62fe; --success: #198754; --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+    header { background: var(--primary); color: white; padding: 14px 16px; text-align: center; font-weight: 700; font-size: 1.1rem; position: sticky; top: 0; z-index: 1000; }
+    
+    /* Navegación inferior estilo App */
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #cbd5e1; z-index: 1000; }
+    nav button { flex: 1; padding: 12px 6px; border: none; background: none; font-size: 0.85rem; font-weight: 600; color: #64748b; cursor: pointer; }
+    nav button.active { color: var(--primary); border-top: 3px solid var(--primary); }
+
+    .view { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+    .view.active { display: block; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; margin-top: 12px; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 14px; color: white; background: var(--primary); }
+    .btn-gps { background: #334155; }
+    .btn-success { background: var(--success); }
+    .btn-sm { padding: 8px 12px; font-size: 0.85rem; margin-top: 6px; width: auto; display: inline-block; }
+    
+    #miniMap { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #cbd5e1; }
+    #liveMap { height: calc(100vh - 160px); width: 100%; border-radius: 12px; border: 1px solid #cbd5e1; }
+    
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+    .badge-active { background: #dbeafe; color: #1e40af; }
+    .badge-done { background: #dcfce7; color: #166534; }
+    .item-row { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
+    .item-row:last-child { border-bottom: none; }
+    .coords-text { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<header>Control de Lavadoras</header>
+
+<!-- VISTA 1: REGISTRAR ENTREGA -->
+<div id="view-registro" class="view active">
+  <div class="card">
+    <h3 style="margin-top:0;">Nueva Entrega</h3>
+    
+    <label>Repartidor</label>
+    <select id="repartidor"></select>
+
+    <label>Nombre de la lavadora</label>
+    <input type="text" id="lavadora" placeholder="Ej: La Consentida, LG Azul, #04...">
+
+    <label>Dirección escrita</label>
+    <input type="text" id="direccion" placeholder="Ej: Calle 12 # 4-20, Barrio Centro">
+
+    <label>Ubicación en el mapa</label>
+    <button type="button" class="btn btn-gps" onclick="capturarGPS()">📍 Capturar mi ubicación GPS</button>
+    <div id="coordsInfo" class="coords-text">Toca el botón o arrastra el pin en el mapa.</div>
+    <div id="miniMap"></div>
+
+    <button type="button" class="btn btn-success" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
+  </div>
+</div>
+
+<!-- VISTA 2: MAPA EN VIVO (PARA REPARTIDORES Y ADMIN) -->
+<div id="view-mapa" class="view">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <strong id="contadorActivas">Cargando mapa...</strong>
+    <button class="btn btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+  </div>
+  <div id="liveMap"></div>
+</div>
+
+<!-- VISTA 3: MODO ADMINISTRADOR -->
+<div id="view-admin" class="view">
+  <div id="adminLogin" class="card">
+    <h3 style="margin-top:0;">Acceso Administrador</h3>
+    <label>Ingresa el PIN</label>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="****">
+    <button class="btn" onclick="verificarPin()">Entrar</button>
+  </div>
+
+  <div id="adminPanel" style="display:none;">
+    <div class="card">
+      <h3 style="margin-top:0;">Reporte por Fecha</h3>
+      <label>Selecciona el día:</label>
+      <input type="date" id="fechaFiltro" onchange="renderAdminTabla()">
+      <button class="btn btn-success" onclick="descargarExcel()">📥 Descargar Excel de esta fecha</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Registros del día</h3>
+      <div id="adminLista">Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- MENÚ INFERIOR -->
+<nav>
+  <button class="active" onclick="cambiarVista('registro', this)">➕ Entregar</button>
+  <button onclick="cambiarVista('mapa', this)">🗺️ Mapa en Vivo</button>
+  <button onclick="cambiarVista('admin', this)">🔒 Admin</button>
+</nav>
+
+<script>
+  // ================= CONFIGURACIÓN =================
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx52Rh1hxQH05OkfsZU9Wsb4KXNWvr6vkfbTFTPa142B98EB20mH6zVe6LXZiRQnGjF6w/exec";
+  const PIN_ADMIN = "12345";
+  const REPARTIDORES = ["Edwin", "Fernanda"];
+  const CENTRO_INICIAL = [6.7000, -72.7333]; // Coordenadas por defecto (Málaga)
+  // =================================================
+
+  let registros = [];
+  let miniMap, miniMarker, liveMap, markersLayer;
+  let latActual = null, lngActual = null;
+  let adminAutorizado = false;
+
+  // Inicializar al cargar
+  window.onload = () => {
+    // Llenar repartidores
+    const sel = document.getElementById("repartidor");
+    REPARTIDORES.forEach(r => {
+      let opt = document.createElement("option");
+      opt.value = r; opt.textContent = r;
+      sel.appendChild(opt);
+    });
+
+    // Fecha de hoy por defecto en Admin
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    document.getElementById("fechaFiltro").value = hoy;
+
+    // Iniciar Mini Mapa
+    miniMap = L.map('miniMap').setView(CENTRO_INICIAL, 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(miniMap);
+    miniMarker = L.marker(CENTRO_INICIAL, { draggable: true }).addTo(miniMap);
+    miniMarker.on('dragend', () => {
+      const pos = miniMarker.getLatLng();
+      actualizarCoords(pos.lat, pos.lng);
+    });
+
+    // Iniciar Mapa en Vivo
+    liveMap = L.map('liveMap').setView(CENTRO_INICIAL, 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(liveMap);
+    markersLayer = L.layerGroup().addTo(liveMap);
+
+    cargarDatos();
+  };
+
+  function cambiarVista(vista, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + vista).classList.add('active');
+    btn.classList.add('active');
+
+    if (vista === 'mapa') {
+      setTimeout(() => { liveMap.invalidateSize(); }, 200);
+      cargarDatos();
+    } else if (vista === 'registro') {
+      setTimeout(() => { miniMap.invalidateSize(); }, 200);
+    } else if (vista === 'admin' && adminAutorizado) {
+      cargarDatos();
+    }
+  }
+
+  function actualizarCoords(lat, lng) {
+    latActual = lat.toFixed(6);
+    lngActual = lng.toFixed(6);
+    document.getElementById("coordsInfo").textContent = `Ubicación lista: ${latActual}, ${lngActual}`;
+  }
+
+  function capturarGPS() {
+    if (!navigator.geolocation) return alert("Tu celular no soporta GPS.");
+    document.getElementById("coordsInfo").textContent = "Buscando señal GPS...";
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        miniMap.setView([lat, lng], 17);
+        miniMarker.setLatLng([lat, lng]);
+        actualizarCoords(lat, lng);
+      },
+      err => alert("No se pudo obtener el GPS. Asegúrate de dar permiso de ubicación."),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  async function guardarEntrega() {
+    const repartidor = document.getElementById("repartidor").value;
+    const lavadora = document.getElementById("lavadora").value.trim();
+    const direccion = document.getElementById("direccion").value.trim();
+
+    if (!lavadora || !direccion) return alert("Escribe el nombre de la lavadora y la dirección.");
+    if (!latActual || !lngActual) return alert("Primero captura la ubicación GPS o mueve el pin en el mapa.");
+
+    const btn = document.getElementById("btnGuardar");
+    btn.disabled = true; btn.textContent = "Guardando...";
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "registrar",
+          repartidor, lavadora, direccion,
+          lat: latActual, lng: lngActual
+        })
+      });
+      alert("✅ Entrega registrada correctamente.");
+      document.getElementById("lavadora").value = "";
+      document.getElementById("direccion").value = "";
+      cargarDatos();
+    } catch (e) {
+      alert("Error al guardar. Revisa tu conexión.");
+    } finally {
+      btn.disabled = false; btn.textContent = "💾 Registrar Entrega";
+    }
+  }
+
+  async function cargarDatos() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      registros = await res.json();
+      renderMapa();
+      if (adminAutorizado) renderAdminTabla();
+    } catch (e) {
+      console.error("Error cargando datos", e);
+    }
+  }
+
+  function renderMapa() {
+    markersLayer.clearLayers();
+    const activas = registros.filter(r => r.Estado === "En servicio" && r.Lat && r.Lng);
+    document.getElementById("contadorActivas").textContent = `Lavadoras en la calle: ${activas.length}`;
+
+    activas.forEach(r => {
+      const popupHTML = `
+        <strong>🧺 ${r.Lavadora}</strong><br>
+        📍 ${r.Direccion}<br>
+        👤 Entregó: ${r.Repartidor}<br>
+        🕒 Hora: ${r.HoraEntrega} (${r.Fecha})<br>
+        <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${r.Lat},${r.Lng}" target="_blank" style="text-align:center; background:#0f62fe; color:white; padding:6px; border-radius:6px; text-decoration:none; font-weight:600;">🧭 Cómo llegar</a>
+          <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#198754; color:white; border:none; padding:6px; border-radius:6px; font-weight:600; cursor:pointer;">✅ Marcar como Recogida</button>
+        </div>
+      `;
+      L.marker([parseFloat(r.Lat), parseFloat(r.Lng)]).bindPopup(popupHTML).addTo(markersLayer);
+    });
+  }
+
+  async function marcarRecogida(id, nombre) {
+    if (!confirm(`¿Confirmas que ya recogieron la lavadora "${nombre}"?`)) return;
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "recoger", id: id })
+      });
+      alert("✅ Lavadora marcada como recogida.");
+      cargarDatos();
+    } catch (e) {
+      alert("Error al actualizar el estado.");
+    }
+  }
+
+  function verificarPin() {
+    if (document.getElementById("pinInput").value === PIN_ADMIN) {
+      adminAutorizado = true;
+      document.getElementById("adminLogin").style.display = "none";
+      document.getElementById("adminPanel").style.display = "block";
+      renderAdminTabla();
+    } else {
+      alert("PIN incorrecto.");
+    }
+  }
+
+  function renderAdminTabla() {
+    const fecha = document.getElementById("fechaFiltro").value;
+    const filtrados = registros.filter(r => String(r.Fecha).startsWith(fecha));
+    const contenedor = document.getElementById("adminLista");
+
+    if (filtrados.length === 0) {
+      contenedor.innerHTML = "<p style='color:#64748b;'>No hay registros para esta fecha.</p>";
+      return;
+    }
+
+    contenedor.innerHTML = filtrados.map(r => `
+      <div class="item-row">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>🧺 ${r.Lavadora}</strong>
+          <span class="badge ${r.Estado === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
+        </div>
+        <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
+        <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
+          👤 ${r.Repartidor} | 🕒 Entrega: ${r.HoraEntrega}
+          ${r.HoraRecogida ? `| ✅ Recogida: ${r.HoraRecogida}` : ''}
+        </div>
+        ${r.Estado === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
+      </div>
+    `).join("");
+  }
+
+  function descargarExcel() {
+    const fecha = document.getElementById("fechaFiltro").value;
+    const filtrados = registros.filter(r => String(r.Fecha).startsWith(fecha));
+
+    if (filtrados.length === 0) return alert("No hay datos en esa fecha para descargar.");
+
+    const filasExcel = filtrados.map(r => ({
+      "Fecha": r.Fecha,
+      "Hora Entrega": r.HoraEntrega,
+      "Lavadora": r.Lavadora,
+      "Dirección": r.Direccion,
+      "Repartidor": r.Repartidor,
+      "Estado": r.Estado,
+      "Hora Recogida": r.HoraRecogida || "Pendiente",
+      "Mapa": `https://www.google.com/maps?q=${r.Lat},${r.Lng}`
+    }));
+
+    const hoja = XLSX.utils.json_to_sheet(filasExcel);
+    const libro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(libro, hoja, "Reporte");
+    XLSX.writeFile(libro, `Reporte_Lavadoras_${fecha}.xlsx`);
+  }
+</script>
+</body>
+</html>
