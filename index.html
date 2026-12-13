@@ -134,7 +134,7 @@
     .btn-blue { background: #0f62fe; color: white; box-shadow: none; }
     .btn-outline { background: #f1f5f9; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
     .btn-success { background: var(--verde); color: white; box-shadow: none; }
-    .btn-sm { padding: 8px 11px; font-size: 0.8rem; margin-top: 0; width: auto; display: inline-block; }
+    .btn-sm { padding: 8px 11px; font-size: 0.8rem; margin-top: 6px; width: auto; display: inline-block; }
 
     /* MAPA DESPLEGABLE Y MAPA EN VIVO */
     #miniMapWrapper { display: none; margin-top: 10px; }
@@ -148,6 +148,20 @@
     .item-row { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
     .item-row:last-child { border-bottom: none; }
     .coords-text { font-size: 0.8rem; color: #64748b; margin-top: 6px; font-weight: 600; }
+
+    /* MODAL DE RECOGIDA */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 2000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.abierto { display: flex; }
+    .modal-box {
+      background: white; width: 100%; max-width: 420px;
+      border-radius: 14px; padding: 20px;
+      border-top: 4px solid var(--amarillo);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
   </style>
 </head>
 <body>
@@ -168,13 +182,13 @@
   </div>
 </header>
 
-<!-- VISTA 1: REGISTRAR ENTREGA -->
+<!-- VISTA 1: REGISTRAR ENTREGA + LISTA EN SERVICIO -->
 <div id="view-registro" class="view active">
   <div class="card">
     <h3 style="margin-top:0; color:var(--negro);">🧺 Nueva Entrega</h3>
 
-    <label>Repartidor</label>
-    <select id="repartidor"></select>
+    <label>Quién entrega</label>
+    <input type="text" id="repartidor" placeholder="Escribe el nombre de quien entrega">
 
     <label>Nombre de la lavadora</label>
     <input type="text" id="lavadora" placeholder="Ej: La Consentida, LG Azul, #04...">
@@ -193,6 +207,15 @@
 
     <button type="button" class="btn" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
   </div>
+
+  <!-- LISTA DE LAVADORAS EN SERVICIO -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h3 style="margin:0; color:var(--negro);">⏳ En servicio (<span id="countPendientes">0</span>)</h3>
+      <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+    </div>
+    <div id="listaActivasEntrega">Cargando...</div>
+  </div>
 </div>
 
 <!-- VISTA 2: MAPA EN VIVO -->
@@ -200,8 +223,8 @@
   <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
     <strong id="contadorActivas" style="color:var(--negro); font-size:0.9rem;">Cargando mapa...</strong>
     <div style="display:flex; gap:6px;">
-      <button class="btn btn-blue btn-sm" onclick="centrarEnMi(true)">🎯 Mi ubicación</button>
-      <button class="btn btn-dark btn-sm" onclick="cargarDatos()">🔄 Actualizar</button>
+      <button class="btn btn-blue btn-sm" style="margin:0;" onclick="centrarEnMi(true)">🎯 Mi ubicación</button>
+      <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
     </div>
   </div>
   <div id="liveMap"></div>
@@ -221,12 +244,32 @@
       <h3 style="margin-top:0;">📊 Reporte por Fecha</h3>
       <label>Selecciona el día:</label>
       <input type="date" id="fechaFiltro" onchange="renderAdminTabla()">
+      <div id="totalDia" style="margin-top:12px; font-weight:800; color:var(--verde); font-size:1.05rem;"></div>
       <button class="btn btn-success" onclick="descargarExcel()">📥 Descargar Excel de esta fecha</button>
     </div>
 
     <div class="card">
       <h3 style="margin-top:0;">📋 Registros del día</h3>
       <div id="adminLista">Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PARA MARCAR RECOGIDA -->
+<div id="modalRecogida" class="modal-overlay">
+  <div class="modal-box">
+    <h3 style="margin-top:0; color:var(--negro);">✅ Registrar Recogida</h3>
+    <p id="modalLavadoraNombre" style="margin:0 0 10px; font-weight:700; color:#475569;"></p>
+
+    <label>Quién recogió</label>
+    <input type="text" id="inputRecogio" placeholder="Nombre de quien recogió">
+
+    <label>Precio cobrado ($)</label>
+    <input type="number" id="inputPrecio" inputmode="numeric" placeholder="Ej: 15000">
+
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button type="button" class="btn btn-outline" style="margin:0;" onclick="cerrarModalRecogida()">Cancelar</button>
+      <button type="button" class="btn btn-success" id="btnConfirmarRecogida" style="margin:0;" onclick="confirmarRecogida()">Confirmar</button>
     </div>
   </div>
 </div>
@@ -242,7 +285,6 @@
   // ================= CONFIGURACIÓN =================
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx52Rh1hxQH05OkfsZU9Wsb4KXNWvr6vkfbTFTPa142B98EB20mH6zVe6LXZiRQnGjF6w/exec";
   const PIN_ADMIN = "12345";
-  const REPARTIDORES = ["Fernanda", "Edwin"];
   const CENTRO_INICIAL = [6.7000, -72.7333]; // Málaga, Santander
   // =================================================
 
@@ -252,18 +294,12 @@
   let yaCentroEnUsuario = false;
   let latActual = null, lngActual = null;
   let adminAutorizado = false;
+  let idRecogidaActual = null;
 
   window.onload = () => {
     setTimeout(() => {
       document.getElementById("splash").classList.add("oculto");
     }, 1500);
-
-    const sel = document.getElementById("repartidor");
-    REPARTIDORES.forEach(r => {
-      let opt = document.createElement("option");
-      opt.value = r; opt.textContent = r;
-      sel.appendChild(opt);
-    });
 
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     document.getElementById("fechaFiltro").value = hoy;
@@ -320,7 +356,6 @@
           miCirculo.setLatLng(miPosActual).setRadius(precision);
         }
 
-        // Si el mapa en vivo está abierto y aún no se ha centrado en el usuario, lo centra automáticamente
         if (document.getElementById("view-mapa").classList.contains("active") && !yaCentroEnUsuario) {
           liveMap.setView(miPosActual, 16);
           yaCentroEnUsuario = true;
@@ -349,7 +384,7 @@
     }
   }
 
-  // --- FUNCIONES DE LIMPIEZA DE COORDENADAS, FECHAS Y HORAS ---
+  // --- FUNCIONES DE LIMPIEZA ---
   function limpiarCoord(valor) {
     if (valor === null || valor === undefined || valor === "") return NaN;
     let s = String(valor).trim().replace(/^'/, "").replace(",", ".");
@@ -367,7 +402,7 @@
 
   function formatearFecha(valor) {
     if (!valor) return "";
-    const s = String(valor).trim();
+    const s = String(valor).trim().replace(/^'/, "");
     if (s.includes("T")) {
       const d = new Date(s);
       if (!isNaN(d)) {
@@ -379,7 +414,7 @@
 
   function formatearHora(valor) {
     if (!valor) return "";
-    const s = String(valor).trim();
+    const s = String(valor).trim().replace(/^'/, "");
     if (s.includes("T")) {
       const d = new Date(s);
       if (!isNaN(d)) {
@@ -392,6 +427,16 @@
       }
     }
     return s;
+  }
+
+  function formatearPesos(valor) {
+    const n = Number(valor);
+    if (!valor || isNaN(n)) return "$0";
+    return "$" + n.toLocaleString("es-CO");
+  }
+
+  function escaparTexto(txt) {
+    return String(txt || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
   }
 
   function toggleMiniMap(forzarAbrir = false) {
@@ -428,6 +473,7 @@
       if (document.getElementById("miniMapWrapper").classList.contains("abierto")) {
         setTimeout(() => { miniMap.invalidateSize(); }, 200);
       }
+      cargarDatos();
     } else if (vista === 'admin' && adminAutorizado) {
       cargarDatos();
     }
@@ -456,10 +502,11 @@
   }
 
   async function guardarEntrega() {
-    const repartidor = document.getElementById("repartidor").value;
+    const repartidor = document.getElementById("repartidor").value.trim();
     const lavadora = document.getElementById("lavadora").value.trim();
     const direccion = document.getElementById("direccion").value.trim();
 
+    if (!repartidor) return alert("Escribe quién entrega la lavadora.");
     if (!lavadora || !direccion) return alert("Escribe el nombre de la lavadora y la dirección.");
     if (!latActual || !lngActual) return alert("Primero captura la ubicación GPS o abre el mapa y mueve el pin.");
 
@@ -491,11 +538,46 @@
     try {
       const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
       registros = await res.json();
+      renderListaActivasEntrega();
       renderMapa();
       if (adminAutorizado) renderAdminTabla();
     } catch (e) {
       console.error("Error cargando datos", e);
     }
+  }
+
+  // --- LISTA DE LAVADORAS EN SERVICIO EN LA PESTAÑA DE ENTREGAS ---
+  function renderListaActivasEntrega() {
+    const activas = registros.filter(r => String(r.Estado || "").trim().toLowerCase() === "en servicio");
+    document.getElementById("countPendientes").textContent = activas.length;
+    const contenedor = document.getElementById("listaActivasEntrega");
+
+    if (activas.length === 0) {
+      contenedor.innerHTML = "<p style='color:#64748b; margin:6px 0 0;'>No hay lavadoras pendientes por recoger.</p>";
+      return;
+    }
+
+    contenedor.innerHTML = activas.map(r => {
+      const lat = limpiarCoord(r.Lat);
+      const lng = limpiarCoord(r.Lng);
+      const nombreSeguro = escaparTexto(r.Lavadora);
+      return `
+        <div class="item-row">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>🧺 ${r.Lavadora}</strong>
+            <span class="badge badge-active">En servicio</span>
+          </div>
+          <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
+          <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
+            👤 Entregó: ${r.Repartidor} | 🕒 ${formatearHora(r.HoraEntrega)} (${formatearFecha(r.Fecha)})
+          </div>
+          <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+            ${!isNaN(lat) && !isNaN(lng) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" class="btn btn-dark btn-sm" style="text-decoration:none;">🧭 Ir</a>` : ''}
+            <button class="btn btn-success btn-sm" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">✅ Marcar Recogida</button>
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 
   function renderMapa() {
@@ -515,6 +597,7 @@
       const lng = limpiarCoord(r.Lng);
       const fechaLimpia = formatearFecha(r.Fecha);
       const horaLimpia = formatearHora(r.HoraEntrega);
+      const nombreSeguro = escaparTexto(r.Lavadora);
       puntos.push([lat, lng]);
 
       const popupHTML = `
@@ -524,30 +607,59 @@
         🕒 Hora: ${horaLimpia} (${fechaLimpia})<br>
         <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
           <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
-          <button onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
+          <button onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
         </div>
       `;
       L.marker([lat, lng]).bindPopup(popupHTML).addTo(markersLayer);
     });
 
-    // Solo encuadra las lavadoras si aún no tenemos tu ubicación GPS
     if (!miPosActual && puntos.length > 0) {
       liveMap.fitBounds(puntos, { padding: [40, 40], maxZoom: 16 });
     }
   }
 
-  async function marcarRecogida(id, nombre) {
-    if (!confirm(`¿Confirmas que ya recogieron la lavadora "${nombre}"?`)) return;
+  // --- MODAL DE RECOGIDA (QUIÉN RECOGIÓ + PRECIO) ---
+  function abrirModalRecogida(id, nombre) {
+    idRecogidaActual = id;
+    document.getElementById("modalLavadoraNombre").textContent = `Lavadora: ${nombre}`;
+    document.getElementById("inputRecogio").value = "";
+    document.getElementById("inputPrecio").value = "";
+    document.getElementById("modalRecogida").classList.add("abierto");
+  }
+
+  function cerrarModalRecogida() {
+    idRecogidaActual = null;
+    document.getElementById("modalRecogida").classList.remove("abierto");
+  }
+
+  async function confirmarRecogida() {
+    const recogio = document.getElementById("inputRecogio").value.trim();
+    const precio = document.getElementById("inputPrecio").value.trim();
+
+    if (!recogio) return alert("Escribe quién recogió la lavadora.");
+    if (!precio || isNaN(Number(precio))) return alert("Escribe el precio cobrado.");
+
+    const btn = document.getElementById("btnConfirmarRecogida");
+    btn.disabled = true; btn.textContent = "Guardando...";
+
     try {
       await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "recoger", id: id })
+        body: JSON.stringify({
+          action: "recoger",
+          id: idRecogidaActual,
+          recogio: recogio,
+          precio: Number(precio)
+        })
       });
+      cerrarModalRecogida();
       alert("✅ Lavadora marcada como recogida.");
       cargarDatos();
     } catch (e) {
       alert("Error al actualizar el estado.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Confirmar";
     }
   }
 
@@ -567,6 +679,9 @@
     const filtrados = registros.filter(r => formatearFecha(r.Fecha) === fecha);
     const contenedor = document.getElementById("adminLista");
 
+    const totalCobrado = filtrados.reduce((acc, r) => acc + (Number(r.Precio) || 0), 0);
+    document.getElementById("totalDia").textContent = `💰 Total cobrado en el día: ${formatearPesos(totalCobrado)}`;
+
     if (filtrados.length === 0) {
       contenedor.innerHTML = "<p style='color:#64748b;'>No hay registros para esta fecha.</p>";
       return;
@@ -575,6 +690,7 @@
     contenedor.innerHTML = filtrados.map(r => {
       const horaEnt = formatearHora(r.HoraEntrega);
       const horaRec = formatearHora(r.HoraRecogida);
+      const nombreSeguro = escaparTexto(r.Lavadora);
       return `
         <div class="item-row">
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -583,10 +699,15 @@
           </div>
           <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
           <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
-            👤 ${r.Repartidor} | 🕒 Entrega: ${horaEnt}
-            ${horaRec ? `| ✅ Recogida: ${horaRec}` : ''}
+            👤 Entregó: ${r.Repartidor} | 🕒 ${horaEnt}
           </div>
-          ${String(r.Estado).trim() === 'En servicio' ? `<button class="btn btn-success btn-sm" onclick="marcarRecogida('${r.ID}', '${r.Lavadora}')">Marcar Recogida</button>` : ''}
+          ${String(r.Estado).trim() === 'Recogida' ? `
+            <div style="font-size:0.82rem; color:#166534; margin-top:3px; font-weight:600;">
+              ✅ Recogió: ${r.Recogio || 'N/A'} (${horaRec}) | 💰 ${formatearPesos(r.Precio)}
+            </div>
+          ` : `
+            <button class="btn btn-success btn-sm" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">Marcar Recogida</button>
+          `}
         </div>
       `;
     }).join("");
@@ -603,9 +724,11 @@
       "Hora Entrega": formatearHora(r.HoraEntrega),
       "Lavadora": r.Lavadora,
       "Dirección": r.Direccion,
-      "Repartidor": r.Repartidor,
+      "Entregó": r.Repartidor,
       "Estado": r.Estado,
       "Hora Recogida": formatearHora(r.HoraRecogida) || "Pendiente",
+      "Recogió": r.Recogio || "Pendiente",
+      "Precio Cobrado": Number(r.Precio) || 0,
       "Mapa": `https://www.google.com/maps?q=${limpiarCoord(r.Lat)},${limpiarCoord(r.Lng)}`
     }));
 
