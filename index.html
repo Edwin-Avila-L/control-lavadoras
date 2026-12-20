@@ -6,7 +6,8 @@
   <title>AVILAEXPRESS - Control de Lavadoras</title>
   <link rel="icon" type="image/png" href="./logo.png">
   <link rel="apple-touch-icon" href="./logo.png">
-
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#121212">
   <!-- Leaflet (Mapa gratuito) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -1027,6 +1028,11 @@
     const libro = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(libro, hoja, "Reporte");
     XLSX.writeFile(libro, `AVILAEXPRESS_${fecha}.xlsx`);
+  }
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(err => console.log("SW error:", err));
+    });
   }
 </script>
 </body>
