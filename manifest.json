@@ -1,0 +1,19 @@
+{
+  "name": "AVILAEXPRESS - Control de Lavadoras",
+  "short_name": "AVILAEXPRESS",
+  "description": "Control de entregas, recogidas y mapa en vivo de lavadoras.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
