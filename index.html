@@ -15,153 +15,228 @@
 
   <style>
     :root {
-      --negro: #111111;
+      --negro: #121212;
+      --negro-suave: #1f2937;
       --amarillo: #FFD000;
-      --naranja: #FF9900;
-      --degradado: linear-gradient(135deg, #FFD000 0%, #FF9900 100%);
+      --naranja: #FF9500;
+      --degradado: linear-gradient(135deg, #FFD000 0%, #FF9500 100%);
       --verde: #16a34a;
-      --bg: #f4f5f7;
+      --azul: #2563eb;
+      --rojo: #dc2626;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --texto: #1e293b;
+      --texto: #0f172a;
+      --muted: #64748b;
+      --borde: #e2e8f0;
     }
 
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--texto); padding-bottom: 76px; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--texto); padding-bottom: 84px; }
 
-    /* PANTALLA DE CARGA ANIMADA */
+    /* PANTALLA DE CARGA */
     #splash {
-      position: fixed; inset: 0;
-      background: var(--negro);
+      position: fixed; inset: 0; background: var(--negro);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      z-index: 9999;
-      transition: opacity 0.5s ease, visibility 0.5s ease;
+      z-index: 9999; transition: opacity 0.45s ease, visibility 0.45s ease;
     }
     #splash.oculto { opacity: 0; visibility: hidden; }
     #splash img {
-      width: 120px; height: 120px; object-fit: contain;
-      background: var(--degradado);
-      padding: 14px; border-radius: 50%;
-      box-shadow: 0 0 30px rgba(255, 196, 0, 0.45);
+      width: 112px; height: 112px; object-fit: contain;
+      background: var(--degradado); padding: 12px; border-radius: 50%;
+      box-shadow: 0 0 28px rgba(255, 196, 0, 0.4);
       animation: pulsoLogo 1.4s ease-in-out infinite;
     }
-    #splash h2 {
-      color: var(--amarillo); margin: 18px 0 4px; letter-spacing: 2px; font-weight: 900; font-style: italic;
-    }
-    #splash p { color: #cbd5e1; margin: 0; font-size: 0.85rem; letter-spacing: 1px; }
-
-    @keyframes pulsoLogo {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
-    }
-
-    /* PUNTO AZUL DE MI UBICACIÓN EN VIVO */
-    .mi-ubicacion-pin {
-      width: 18px; height: 18px;
-      background: #0f62fe;
-      border: 3px solid #ffffff;
-      border-radius: 50%;
-      box-shadow: 0 0 0 6px rgba(15, 98, 254, 0.28);
-      animation: pulsoGPS 1.8s infinite;
-    }
-    @keyframes pulsoGPS {
-      0% { box-shadow: 0 0 0 0 rgba(15, 98, 254, 0.55); }
-      70% { box-shadow: 0 0 0 14px rgba(15, 98, 254, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(15, 98, 254, 0); }
-    }
+    #splash h2 { color: var(--amarillo); margin: 16px 0 4px; letter-spacing: 2px; font-weight: 900; font-style: italic; }
+    #splash p { color: #94a3b8; margin: 0; font-size: 0.82rem; letter-spacing: 1.5px; }
+    @keyframes pulsoLogo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 
     /* ENCABEZADO */
     header {
-      background: var(--negro);
-      color: white;
-      padding: 12px 16px;
-      display: flex; align-items: center; justify-content: center; gap: 12px;
+      background: var(--negro); color: white; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
       position: sticky; top: 0; z-index: 1000;
-      border-bottom: 4px solid var(--amarillo);
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      border-bottom: 3px solid var(--amarillo);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .header-logo {
-      width: 44px; height: 44px; object-fit: contain;
-      background: var(--degradado);
-      padding: 4px; border-radius: 50%;
+      width: 40px; height: 40px; object-fit: contain;
+      background: var(--degradado); padding: 3px; border-radius: 50%;
     }
-    .header-text { text-align: left; }
-    .header-title {
-      font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; font-style: italic; line-height: 1.1;
-    }
+    .header-title { font-size: 1.15rem; font-weight: 900; letter-spacing: 0.8px; font-style: italic; line-height: 1.1; }
     .header-title span { color: var(--amarillo); }
-    .header-sub { font-size: 0.72rem; color: #cbd5e1; letter-spacing: 1.2px; }
+    .header-sub { font-size: 0.68rem; color: #94a3b8; letter-spacing: 1.2px; }
+    .status-dot {
+      display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 20px; background: rgba(255,255,255,0.1);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+    .status-dot.offline .dot { background: #ef4444; }
+    .status-dot.offline { color: #fca5a5; }
 
-    /* NAVEGACIÓN INFERIOR */
-    nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--negro);
-      display: flex; border-top: 2px solid #262626; z-index: 1000;
+    /* BARRA OFFLINE / SINCRONIZACIÓN */
+    #syncBanner {
+      display: none; background: #fff7ed; border-bottom: 1px solid #fed7aa;
+      color: #9a3412; padding: 10px 16px; font-size: 0.85rem; font-weight: 700;
+      align-items: center; justify-content: space-between; gap: 10px;
     }
-    nav button {
-      flex: 1; padding: 12px 6px; border: none; background: none;
-      font-size: 0.82rem; font-weight: 700; color: #94a3b8; cursor: pointer;
+    #syncBanner.visible { display: flex; }
+    .btn-sync {
+      background: #ea580c; color: white; border: none; border-radius: 8px;
+      padding: 6px 12px; font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
-    nav button.active {
-      background: var(--degradado);
-      color: var(--negro);
+
+    /* TOAST (NOTIFICACIONES SUAVES) */
+    #toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: var(--negro); color: white; padding: 12px 18px; border-radius: 12px;
+      font-size: 0.88rem; font-weight: 700; z-index: 3000; opacity: 0; pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25); border-left: 4px solid var(--amarillo);
+      transition: all 0.3s ease; max-width: 90%; text-align: center;
     }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* CONTENEDORES Y TARJETAS */
-    .view { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
-    .view.active { display: block; }
-    .card {
-      background: var(--card); border-radius: 14px; padding: 18px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
-      border-top: 3px solid var(--amarillo);
-    }
+    .view { display: none; padding: 14px; max-width: 560px; margin: 0 auto; }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.88rem; margin-top: 12px; color: #334155; }
-    input, select {
-      width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px;
-      font-size: 1rem; background: #fff;
+    .card {
+      background: var(--card); border-radius: 16px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); margin-bottom: 14px;
+      border: 1px solid var(--borde);
     }
-    input:focus, select:focus { outline: none; border-color: var(--naranja); }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-title { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--negro); }
+
+    /* FORMULARIOS */
+    label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 0.85rem; color: #334155; }
+    input[type="text"], input[type="password"], input[type="date"] {
+      width: 100%; padding: 13px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      font-size: 1rem; background: #f8fafc; transition: all 0.2s; color: var(--texto);
+    }
+    input:focus { outline: none; border-color: var(--naranja); background: #fff; box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.15); }
+
+    /* CHIPS DE EQUIPOS (SELECCIÓN EN UN TOQUE) */
+    .chips-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .chip {
+      padding: 11px 8px; border-radius: 12px; border: 1.5px solid #cbd5e1;
+      background: #f8fafc; color: #334155; font-size: 0.86rem; font-weight: 700;
+      text-align: center; cursor: pointer; transition: all 0.15s ease;
+    }
+    .chip.selected {
+      background: var(--negro); color: var(--amarillo); border-color: var(--negro);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    }
 
     /* BOTONES */
     .btn {
-      width: 100%; padding: 14px; border: none; border-radius: 10px;
-      font-size: 1rem; font-weight: 800; cursor: pointer; margin-top: 14px;
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      font-size: 0.98rem; font-weight: 800; cursor: pointer; margin-top: 14px;
       background: var(--degradado); color: var(--negro);
-      box-shadow: 0 3px 8px rgba(255, 153, 0, 0.25);
+      box-shadow: 0 4px 12px rgba(255, 149, 0, 0.25); transition: transform 0.1s;
     }
+    .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-dark { background: var(--negro); color: var(--amarillo); box-shadow: none; }
-    .btn-blue { background: #0f62fe; color: white; box-shadow: none; }
-    .btn-outline { background: #f1f5f9; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
+    .btn-blue { background: var(--azul); color: white; box-shadow: none; }
+    .btn-outline { background: #f8fafc; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
     .btn-success { background: var(--verde); color: white; box-shadow: none; }
-    .btn-sm { padding: 8px 11px; font-size: 0.8rem; margin-top: 6px; width: auto; display: inline-block; }
+    .btn-sm { padding: 8px 12px; font-size: 0.8rem; margin-top: 0; width: auto; display: inline-flex; align-items: center; gap: 5px; border-radius: 10px; }
 
-    /* MAPA DESPLEGABLE Y MAPA EN VIVO */
+    .gps-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 6px; }
+    .coords-pill {
+      margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      background: #f8fafc; padding: 8px 12px; border-radius: 10px; border: 1px dashed #cbd5e1;
+    }
+    .coords-pill.ok { color: #166534; background: #f0fdf4; border-color: #86efac; }
+
+    /* MAPAS */
     #miniMapWrapper { display: none; margin-top: 10px; }
     #miniMapWrapper.abierto { display: block; }
-    #miniMap { height: 220px; width: 100%; border-radius: 10px; border: 1.5px solid #cbd5e1; }
-    #liveMap { height: calc(100vh - 180px); width: 100%; border-radius: 12px; border: 2px solid var(--negro); }
+    #miniMap { height: 220px; width: 100%; border-radius: 12px; border: 1.5px solid #cbd5e1; }
+    #liveMap { height: calc(100vh - 195px); width: 100%; border-radius: 14px; border: 2px solid var(--negro); }
 
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; }
+    /* PUNTO AZUL GPS */
+    .mi-ubicacion-pin {
+      width: 18px; height: 18px; background: var(--azul); border: 3px solid #ffffff;
+      border-radius: 50%; box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28);
+      animation: pulsoGPS 1.8s infinite;
+    }
+    @keyframes pulsoGPS {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    /* LISTAS Y TARJETAS DE LAVADORAS */
+    .item-card {
+      background: #f8fafc; border: 1px solid var(--borde); border-radius: 12px;
+      padding: 13px; margin-bottom: 10px;
+    }
+    .item-card:last-child { margin-bottom: 0; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; }
     .badge-active { background: #fef08a; color: #854d0e; }
     .badge-done { background: #dcfce7; color: #166534; }
-    .item-row { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
-    .item-row:last-child { border-bottom: none; }
-    .coords-text { font-size: 0.8rem; color: #64748b; margin-top: 6px; font-weight: 600; }
+    .badge-offline { background: #ffedd5; color: #9a3412; }
+
+    /* DESLIZADOR DE PRECIO */
+    .precio-box {
+      background: #f8fafc; border: 1.5px solid var(--borde); border-radius: 14px;
+      padding: 14px; text-align: center; margin-top: 6px;
+    }
+    .precio-valor {
+      font-size: 1.9rem; font-weight: 900; color: var(--verde); margin-bottom: 10px;
+    }
+    .slider-controls { display: flex; align-items: center; gap: 10px; }
+    .btn-step {
+      width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid #cbd5e1;
+      background: white; font-size: 1.2rem; font-weight: 800; color: var(--negro);
+      cursor: pointer; flex-shrink: 0;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; width: 100%; height: 10px; border-radius: 8px;
+      background: #cbd5e1; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%;
+      background: var(--negro); border: 3px solid var(--amarillo); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
 
     /* MODAL DE RECOGIDA */
     .modal-overlay {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      z-index: 2000; align-items: center; justify-content: center; padding: 16px;
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7);
+      z-index: 2000; align-items: flex-end; justify-content: center;
+      backdrop-filter: blur(2px);
     }
     .modal-overlay.abierto { display: flex; }
     .modal-box {
-      background: white; width: 100%; max-width: 420px;
-      border-radius: 14px; padding: 20px;
+      background: white; width: 100%; max-width: 520px;
+      border-radius: 22px 22px 0 0; padding: 22px 18px 26px;
       border-top: 4px solid var(--amarillo);
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      animation: slideUp 0.22s ease;
     }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    /* NAVEGACIÓN INFERIOR */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--negro);
+      display: flex; padding: 6px 8px 10px; gap: 6px; z-index: 1000;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.18);
+    }
+    nav button {
+      flex: 1; padding: 10px 4px; border: none; background: transparent;
+      border-radius: 12px; font-size: 0.78rem; font-weight: 700; color: #94a3b8;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    nav button span.ico { font-size: 1.15rem; }
+    nav button.active { background: var(--degradado); color: var(--negro); }
   </style>
 </head>
 <body>
@@ -173,33 +248,52 @@
   <p>CONTROL DE LAVADORAS</p>
 </div>
 
+<!-- NOTIFICACIÓN FLOTANTE -->
+<div id="toast"></div>
+
 <!-- ENCABEZADO -->
 <header>
-  <img src="./logo.png" alt="Logo" class="header-logo">
-  <div class="header-text">
-    <div class="header-title"><span>AVILA</span>EXPRESS</div>
-    <div class="header-sub">CONTROL DE LAVADORAS</div>
+  <div class="brand">
+    <img src="./logo.png" alt="Logo" class="header-logo">
+    <div>
+      <div class="header-title"><span>AVILA</span>EXPRESS</div>
+      <div class="header-sub">CONTROL DE LAVADORAS</div>
+    </div>
+  </div>
+  <div id="statusDot" class="status-dot">
+    <span class="dot"></span>
+    <span id="statusText">En línea</span>
   </div>
 </header>
 
-<!-- VISTA 1: REGISTRAR ENTREGA + LISTA EN SERVICIO -->
+<!-- BARRA DE PENDIENTES OFFLINE -->
+<div id="syncBanner">
+  <span id="syncText">Tienes registros guardados sin internet</span>
+  <button class="btn-sync" onclick="sincronizarCola()">Subir ahora</button>
+</div>
+
+<!-- VISTA 1: ENTREGAS -->
 <div id="view-registro" class="view active">
   <div class="card">
-    <h3 style="margin-top:0; color:var(--negro);">🧺 Nueva Entrega</h3>
+    <div class="card-header">
+      <h3 class="card-title">🧺 Nueva Entrega</h3>
+    </div>
 
-    <label>Quién entrega</label>
-    <input type="text" id="repartidor" placeholder="Escribe el nombre de quien entrega">
+    <label style="margin-top:0;">¿Quién entrega?</label>
+    <div id="chipsEntrega" class="chips-grid"></div>
 
     <label>Nombre de la lavadora</label>
-    <input type="text" id="lavadora" placeholder="Ej: La Consentida, LG Azul, #04...">
+    <input type="text" id="lavadora" placeholder="Ej: La Consentida, LG Azul, #04">
 
     <label>Dirección escrita</label>
     <input type="text" id="direccion" placeholder="Ej: Calle 12 # 4-20, Barrio Centro">
 
-    <label>Ubicación en el mapa</label>
-    <button type="button" class="btn btn-dark" onclick="capturarGPS()">📍 Capturar mi ubicación GPS</button>
-    <button type="button" class="btn btn-outline" id="btnToggleMapa" style="margin-top:8px;" onclick="toggleMiniMap()">🗺️ Abrir mapa para ajustar pin</button>
-    <div id="coordsInfo" class="coords-text">Captura el GPS o abre el mapa para ubicar el pin.</div>
+    <label>Ubicación GPS</label>
+    <div class="gps-row">
+      <button type="button" class="btn btn-dark" style="margin-top:0;" onclick="capturarGPS()">📍 Capturar GPS</button>
+      <button type="button" class="btn btn-outline" id="btnToggleMapa" style="margin-top:0; width:auto; padding:0 14px;" onclick="toggleMiniMap()">🗺️ Mapa</button>
+    </div>
+    <div id="coordsInfo" class="coords-pill">Toca "Capturar GPS" o abre el mapa para ubicar el pin.</div>
 
     <div id="miniMapWrapper">
       <div id="miniMap"></div>
@@ -210,9 +304,9 @@
 
   <!-- LISTA DE LAVADORAS EN SERVICIO -->
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <h3 style="margin:0; color:var(--negro);">⏳ En servicio (<span id="countPendientes">0</span>)</h3>
-      <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+    <div class="card-header">
+      <h3 class="card-title">⏳ En servicio (<span id="countPendientes">0</span>)</h3>
+      <button class="btn btn-dark btn-sm" onclick="cargarDatos()">🔄 Actualizar</button>
     </div>
     <div id="listaActivasEntrega">Cargando...</div>
   </div>
@@ -220,20 +314,20 @@
 
 <!-- VISTA 2: MAPA EN VIVO -->
 <div id="view-mapa" class="view">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
-    <strong id="contadorActivas" style="color:var(--negro); font-size:0.9rem;">Cargando mapa...</strong>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+    <strong id="contadorActivas" style="color:var(--negro); font-size:0.92rem;">Cargando mapa...</strong>
     <div style="display:flex; gap:6px;">
-      <button class="btn btn-blue btn-sm" style="margin:0;" onclick="centrarEnMi(true)">🎯 Mi ubicación</button>
-      <button class="btn btn-dark btn-sm" style="margin:0;" onclick="cargarDatos()">🔄 Actualizar</button>
+      <button class="btn btn-blue btn-sm" onclick="centrarEnMi(true)">🎯 Mi ubicación</button>
+      <button class="btn btn-dark btn-sm" onclick="cargarDatos()">🔄 Actualizar</button>
     </div>
   </div>
   <div id="liveMap"></div>
 </div>
 
-<!-- VISTA 3: MODO ADMINISTRADOR -->
+<!-- VISTA 3: ADMINISTRADOR -->
 <div id="view-admin" class="view">
   <div id="adminLogin" class="card">
-    <h3 style="margin-top:0;">🔒 Acceso Administrador</h3>
+    <h3 class="card-title" style="margin-bottom:10px;">🔒 Acceso Administrador</h3>
     <label>Ingresa el PIN</label>
     <input type="password" id="pinInput" inputmode="numeric" placeholder="****">
     <button class="btn" onclick="verificarPin()">Entrar</button>
@@ -241,33 +335,45 @@
 
   <div id="adminPanel" style="display:none;">
     <div class="card">
-      <h3 style="margin-top:0;">📊 Reporte por Fecha</h3>
-      <label>Selecciona el día:</label>
+      <h3 class="card-title" style="margin-bottom:10px;">📊 Reporte por Fecha</h3>
+      <label style="margin-top:0;">Selecciona el día:</label>
       <input type="date" id="fechaFiltro" onchange="renderAdminTabla()">
-      <div id="totalDia" style="margin-top:12px; font-weight:800; color:var(--verde); font-size:1.05rem;"></div>
+      <div id="totalDia" style="margin-top:12px; font-weight:900; color:var(--verde); font-size:1.1rem;"></div>
       <button class="btn btn-success" onclick="descargarExcel()">📥 Descargar Excel de esta fecha</button>
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0;">📋 Registros del día</h3>
+      <h3 class="card-title" style="margin-bottom:12px;">📋 Registros del día</h3>
       <div id="adminLista">Cargando...</div>
     </div>
   </div>
 </div>
 
-<!-- MODAL PARA MARCAR RECOGIDA -->
+<!-- MODAL DE RECOGIDA -->
 <div id="modalRecogida" class="modal-overlay">
   <div class="modal-box">
-    <h3 style="margin-top:0; color:var(--negro);">✅ Registrar Recogida</h3>
-    <p id="modalLavadoraNombre" style="margin:0 0 10px; font-weight:700; color:#475569;"></p>
+    <h3 class="card-title" style="margin-bottom:4px;">✅ Registrar Recogida</h3>
+    <p id="modalLavadoraNombre" style="margin:0 0 12px; font-size:0.88rem; font-weight:700; color:var(--muted);"></p>
 
-    <label>Quién recogió</label>
-    <input type="text" id="inputRecogio" placeholder="Nombre de quien recogió">
+    <label style="margin-top:0;">¿Quién recogió?</label>
+    <div id="chipsRecogida" class="chips-grid"></div>
 
-    <label>Precio cobrado ($)</label>
-    <input type="number" id="inputPrecio" inputmode="numeric" placeholder="Ej: 15000">
+    <label>Precio cobrado</label>
+    <div class="precio-box">
+      <div id="precioDisplay" class="precio-valor">$15.000</div>
+      <div class="slider-controls">
+        <button type="button" class="btn-step" onclick="ajustarPrecio(-1000)">−</button>
+        <input type="range" id="sliderPrecio" min="0" max="50000" step="1000" value="15000" oninput="actualizarPrecioDisplay()">
+        <button type="button" class="btn-step" onclick="ajustarPrecio(1000)">+</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted); margin-top:6px; font-weight:600;">
+        <span>$0</span>
+        <span>$25.000</span>
+        <span>$50.000</span>
+      </div>
+    </div>
 
-    <div style="display:flex; gap:10px; margin-top:16px;">
+    <div style="display:flex; gap:10px; margin-top:18px;">
       <button type="button" class="btn btn-outline" style="margin:0;" onclick="cerrarModalRecogida()">Cancelar</button>
       <button type="button" class="btn btn-success" id="btnConfirmarRecogida" style="margin:0;" onclick="confirmarRecogida()">Confirmar</button>
     </div>
@@ -276,9 +382,9 @@
 
 <!-- MENÚ INFERIOR -->
 <nav>
-  <button class="active" onclick="cambiarVista('registro', this)">➕ Entregar</button>
-  <button onclick="cambiarVista('mapa', this)">🗺️ Mapa en Vivo</button>
-  <button onclick="cambiarVista('admin', this)">🔒 Admin</button>
+  <button class="active" onclick="cambiarVista('registro', this)"><span class="ico">➕</span>Entregar</button>
+  <button onclick="cambiarVista('mapa', this)"><span class="ico">🗺️</span>Mapa</button>
+  <button onclick="cambiarVista('admin', this)"><span class="ico">🔒</span>Admin</button>
 </nav>
 
 <script>
@@ -286,23 +392,43 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx52Rh1hxQH05OkfsZU9Wsb4KXNWvr6vkfbTFTPa142B98EB20mH6zVe6LXZiRQnGjF6w/exec";
   const PIN_ADMIN = "12345";
   const CENTRO_INICIAL = [6.7000, -72.7333]; // Málaga, Santander
+  const EQUIPOS = [
+    "Edwin y Fernanda",
+    "Fernanda y Jose",
+    "Edwin y Jose",
+    "Edwin y Emanuel",
+    "Fernanda y Emanuel",
+    "Emanuel y Jose"
+  ];
+  const KEY_CACHE = "avila_registros_cache";
+  const KEY_COLA = "avila_cola_offline";
   // =================================================
 
   let registros = [];
+  let equipoEntregaSel = EQUIPOS[0];
+  let equipoRecogidaSel = EQUIPOS[0];
   let miniMap, miniMarker, liveMap, markersLayer;
   let miMarcador = null, miCirculo = null, miPosActual = null;
   let yaCentroEnUsuario = false;
   let latActual = null, lngActual = null;
   let adminAutorizado = false;
   let idRecogidaActual = null;
+  let sincronizando = false;
 
   window.onload = () => {
-    setTimeout(() => {
-      document.getElementById("splash").classList.add("oculto");
-    }, 1500);
+    setTimeout(() => document.getElementById("splash").classList.add("oculto"), 1200);
+
+    renderChips("chipsEntrega", equipoEntregaSel, val => { equipoEntregaSel = val; });
+    renderChips("chipsRecogida", equipoRecogidaSel, val => { equipoRecogidaSel = val; });
 
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     document.getElementById("fechaFiltro").value = hoy;
+
+    // Cargar caché local inmediatamente (sirve si abre sin internet)
+    try {
+      const cache = localStorage.getItem(KEY_CACHE);
+      if (cache) registros = JSON.parse(cache);
+    } catch (e) {}
 
     // Iniciar Mini Mapa
     miniMap = L.map('miniMap').setView(CENTRO_INICIAL, 15);
@@ -318,42 +444,146 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(liveMap);
     markersLayer = L.layerGroup().addTo(liveMap);
 
+    // Escuchar cambios de conexión
+    window.addEventListener("online", () => {
+      actualizarEstadoConexion();
+      mostrarToast("🌐 Conexión recuperada. Sincronizando...");
+      sincronizarCola();
+    });
+    window.addEventListener("offline", () => {
+      actualizarEstadoConexion();
+      mostrarToast("📴 Sin internet. Los datos se guardarán en el celular.");
+    });
+
+    actualizarEstadoConexion();
+    renderTodo();
     iniciarRastreoEnVivo();
-    cargarDatos();
+
+    if (navigator.onLine) {
+      sincronizarCola().then(() => cargarDatos());
+    }
   };
 
-  // --- RASTREO GPS CONTINUO EN EL MAPA EN VIVO ---
+  // --- UI HELPERS ---
+  function renderChips(containerId, seleccionado, onSelect) {
+    const cont = document.getElementById(containerId);
+    cont.innerHTML = "";
+    EQUIPOS.forEach(eq => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (eq === seleccionado ? " selected" : "");
+      btn.textContent = eq;
+      btn.onclick = () => {
+        cont.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+        btn.classList.add("selected");
+        onSelect(eq);
+      };
+      cont.appendChild(btn);
+    });
+  }
+
+  let toastTimer;
+  function mostrarToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function actualizarEstadoConexion() {
+    const dot = document.getElementById("statusDot");
+    const txt = document.getElementById("statusText");
+    if (navigator.onLine) {
+      dot.classList.remove("offline");
+      txt.textContent = "En línea";
+    } else {
+      dot.classList.add("offline");
+      txt.textContent = "Offline";
+    }
+    actualizarBannerCola();
+  }
+
+  // --- GESTIÓN DE COLA OFFLINE ---
+  function obtenerCola() {
+    try { return JSON.parse(localStorage.getItem(KEY_COLA) || "[]"); }
+    catch { return []; }
+  }
+
+  function guardarCola(cola) {
+    localStorage.setItem(KEY_COLA, JSON.stringify(cola));
+    actualizarBannerCola();
+  }
+
+  function actualizarBannerCola() {
+    const cola = obtenerCola();
+    const banner = document.getElementById("syncBanner");
+    const txt = document.getElementById("syncText");
+    if (cola.length > 0) {
+      banner.classList.add("visible");
+      txt.textContent = navigator.onLine
+        ? `⏳ ${cola.length} registro(s) pendiente(s) por subir`
+        : `📴 Modo Offline: ${cola.length} registro(s) guardado(s)`;
+    } else {
+      banner.classList.remove("visible");
+    }
+  }
+
+  async function sincronizarCola() {
+    if (sincronizando || !navigator.onLine) return;
+    let cola = obtenerCola();
+    if (cola.length === 0) return;
+
+    sincronizando = true;
+    const restantes = [];
+    let subidos = 0;
+
+    for (const item of cola) {
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(item.payload)
+        });
+        subidos++;
+      } catch (e) {
+        restantes.push(item);
+      }
+    }
+
+    guardarCola(restantes);
+    sincronizando = false;
+
+    if (subidos > 0) {
+      mostrarToast(`✅ ${subidos} registro(s) sincronizado(s) con éxito`);
+      cargarDatos();
+    }
+  }
+
+  // --- GPS EN VIVO ---
   function iniciarRastreoEnVivo() {
     if (!navigator.geolocation) return;
-
     const iconoUsuario = L.divIcon({
       className: '',
       html: '<div class="mi-ubicacion-pin"></div>',
-      iconSize: [18, 18],
-      iconAnchor: [9, 9]
+      iconSize: [18, 18], iconAnchor: [9, 9]
     });
 
     navigator.geolocation.watchPosition(
       pos => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
-        const precision = pos.coords.accuracy;
         miPosActual = [lat, lng];
 
         if (!miMarcador) {
           miMarcador = L.marker(miPosActual, { icon: iconoUsuario, zIndexOffset: 1000 })
-            .bindPopup("<strong>📍 Estás aquí</strong>")
-            .addTo(liveMap);
+            .bindPopup("<strong>📍 Estás aquí</strong>").addTo(liveMap);
           miCirculo = L.circle(miPosActual, {
-            radius: precision,
-            color: '#0f62fe',
-            fillColor: '#0f62fe',
-            fillOpacity: 0.12,
-            weight: 1
+            radius: pos.coords.accuracy, color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.12, weight: 1
           }).addTo(liveMap);
         } else {
           miMarcador.setLatLng(miPosActual);
-          miCirculo.setLatLng(miPosActual).setRadius(precision);
+          miCirculo.setLatLng(miPosActual).setRadius(pos.coords.accuracy);
         }
 
         if (document.getElementById("view-mapa").classList.contains("active") && !yaCentroEnUsuario) {
@@ -361,7 +591,7 @@
           yaCentroEnUsuario = true;
         }
       },
-      err => console.warn("GPS continuo no disponible:", err.message),
+      err => console.warn("GPS continuo:", err.message),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
     );
   }
@@ -376,27 +606,21 @@
           miPosActual = [pos.coords.latitude, pos.coords.longitude];
           liveMap.setView(miPosActual, 17);
         },
-        () => {
-          if (conAlerta) alert("Activa el GPS del celular para ubicarte en el mapa.");
-        },
+        () => { if (conAlerta) mostrarToast("Activa el GPS del celular para ubicarte."); },
         { enableHighAccuracy: true, timeout: 10000 }
       );
     }
   }
 
-  // --- FUNCIONES DE LIMPIEZA ---
+  // --- LIMPIEZA Y FORMATO ---
   function limpiarCoord(valor) {
     if (valor === null || valor === undefined || valor === "") return NaN;
     let s = String(valor).trim().replace(/^'/, "").replace(",", ".");
     const partes = s.split(".");
-    if (partes.length > 2) {
-      s = partes[0] + "." + partes.slice(1).join("");
-    }
+    if (partes.length > 2) s = partes[0] + "." + partes.slice(1).join("");
     let num = parseFloat(s);
     if (isNaN(num)) return NaN;
-    if (Math.abs(num) > 180) {
-      num = num / 1000000;
-    }
+    if (Math.abs(num) > 180) num = num / 1000000;
     return num;
   }
 
@@ -405,9 +629,7 @@
     const s = String(valor).trim().replace(/^'/, "");
     if (s.includes("T")) {
       const d = new Date(s);
-      if (!isNaN(d)) {
-        return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-      }
+      if (!isNaN(d)) return d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     }
     return s;
   }
@@ -419,10 +641,7 @@
       const d = new Date(s);
       if (!isNaN(d)) {
         return d.toLocaleTimeString('es-CO', {
-          timeZone: 'America/Bogota',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true
+          timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true
         });
       }
     }
@@ -439,19 +658,13 @@
     return String(txt || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
   }
 
-  function toggleMiniMap(forzarAbrir = false) {
+  // --- NAVEGACIÓN Y MINI MAPA ---
+  function toggleMiniMap() {
     const wrapper = document.getElementById("miniMapWrapper");
     const btn = document.getElementById("btnToggleMapa");
-    const estaAbierto = wrapper.classList.contains("abierto");
-
-    if (forzarAbrir || !estaAbierto) {
-      wrapper.classList.add("abierto");
-      btn.textContent = "✖️ Cerrar mapa";
-      setTimeout(() => { miniMap.invalidateSize(); }, 150);
-    } else {
-      wrapper.classList.remove("abierto");
-      btn.textContent = "🗺️ Abrir mapa para ajustar pin";
-    }
+    const abierto = wrapper.classList.toggle("abierto");
+    btn.textContent = abierto ? "✖️ Cerrar" : "🗺️ Mapa";
+    if (abierto) setTimeout(() => miniMap.invalidateSize(), 150);
   }
 
   function cambiarVista(vista, btn) {
@@ -463,18 +676,15 @@
     if (vista === 'mapa') {
       setTimeout(() => {
         liveMap.invalidateSize();
-        if (miPosActual) {
-          liveMap.setView(miPosActual, 16);
-          yaCentroEnUsuario = true;
-        }
+        if (miPosActual) { liveMap.setView(miPosActual, 16); yaCentroEnUsuario = true; }
       }, 200);
-      cargarDatos();
+      if (navigator.onLine) cargarDatos();
     } else if (vista === 'registro') {
       if (document.getElementById("miniMapWrapper").classList.contains("abierto")) {
-        setTimeout(() => { miniMap.invalidateSize(); }, 200);
+        setTimeout(() => miniMap.invalidateSize(), 200);
       }
-      cargarDatos();
-    } else if (vista === 'admin' && adminAutorizado) {
+      if (navigator.onLine) cargarDatos();
+    } else if (vista === 'admin' && adminAutorizado && navigator.onLine) {
       cargarDatos();
     }
   }
@@ -482,12 +692,17 @@
   function actualizarCoords(lat, lng) {
     latActual = Number(lat).toFixed(6);
     lngActual = Number(lng).toFixed(6);
-    document.getElementById("coordsInfo").textContent = `✅ Ubicación lista: ${latActual}, ${lngActual}`;
+    const pill = document.getElementById("coordsInfo");
+    pill.textContent = `✅ Ubicación lista: ${latActual}, ${lngActual}`;
+    pill.classList.add("ok");
   }
 
   function capturarGPS() {
-    if (!navigator.geolocation) return alert("Tu celular no soporta GPS.");
-    document.getElementById("coordsInfo").textContent = "Buscando señal GPS...";
+    if (!navigator.geolocation) return mostrarToast("Tu celular no soporta GPS.");
+    const pill = document.getElementById("coordsInfo");
+    pill.textContent = "📡 Buscando señal GPS...";
+    pill.classList.remove("ok");
+
     navigator.geolocation.getCurrentPosition(
       pos => {
         const lat = pos.coords.latitude;
@@ -496,64 +711,129 @@
         miniMarker.setLatLng([lat, lng]);
         miniMap.setView([lat, lng], 17);
       },
-      err => alert("No se pudo obtener el GPS. Asegúrate de dar permiso de ubicación."),
+      () => mostrarToast("No se pudo obtener el GPS. Revisa el permiso."),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
+  // --- GUARDAR ENTREGA (CON SOPORTE OFFLINE) ---
   async function guardarEntrega() {
-    const repartidor = document.getElementById("repartidor").value.trim();
     const lavadora = document.getElementById("lavadora").value.trim();
     const direccion = document.getElementById("direccion").value.trim();
 
-    if (!repartidor) return alert("Escribe quién entrega la lavadora.");
-    if (!lavadora || !direccion) return alert("Escribe el nombre de la lavadora y la dirección.");
-    if (!latActual || !lngActual) return alert("Primero captura la ubicación GPS o abre el mapa y mueve el pin.");
+    if (!lavadora || !direccion) return mostrarToast("⚠️ Escribe el nombre de la lavadora y la dirección.");
+    if (!latActual || !lngActual) return mostrarToast("⚠️ Captura el GPS o ubica el pin en el mapa.");
+
+    const payload = {
+      action: "registrar",
+      repartidor: equipoEntregaSel,
+      lavadora, direccion,
+      lat: latActual, lng: lngActual
+    };
 
     const btn = document.getElementById("btnGuardar");
     btn.disabled = true; btn.textContent = "Guardando...";
+
+    const limpiarCampos = () => {
+      document.getElementById("lavadora").value = "";
+      document.getElementById("direccion").value = "";
+    };
+
+    if (!navigator.onLine) {
+      encolarOffline(payload);
+      limpiarCampos();
+      btn.disabled = false; btn.textContent = "💾 Registrar Entrega";
+      return;
+    }
 
     try {
       await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "registrar",
-          repartidor, lavadora, direccion,
-          lat: latActual, lng: lngActual
-        })
+        body: JSON.stringify(payload)
       });
-      alert("✅ Entrega registrada correctamente.");
-      document.getElementById("lavadora").value = "";
-      document.getElementById("direccion").value = "";
+      mostrarToast("✅ Entrega registrada correctamente.");
+      limpiarCampos();
       cargarDatos();
     } catch (e) {
-      alert("Error al guardar. Revisa tu conexión.");
+      encolarOffline(payload);
+      limpiarCampos();
     } finally {
       btn.disabled = false; btn.textContent = "💾 Registrar Entrega";
     }
   }
 
+  function encolarOffline(payload) {
+    const cola = obtenerCola();
+    const ahora = new Date();
+    cola.push({
+      localId: "OFF-" + ahora.getTime(),
+      fecha: ahora.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }),
+      hora: ahora.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit', hour12: true }),
+      payload
+    });
+    guardarCola(cola);
+    renderTodo();
+    mostrarToast("📴 Guardado sin internet. Se subirá al volver la señal.");
+  }
+
+  // --- CARGAR DATOS ---
   async function cargarDatos() {
+    if (!navigator.onLine) { renderTodo(); return; }
     try {
       const res = await fetch(SCRIPT_URL + "?t=" + Date.now());
       registros = await res.json();
-      renderListaActivasEntrega();
-      renderMapa();
-      if (adminAutorizado) renderAdminTabla();
+      localStorage.setItem(KEY_CACHE, JSON.stringify(registros));
+      renderTodo();
     } catch (e) {
       console.error("Error cargando datos", e);
+      renderTodo();
     }
   }
 
-  // --- LISTA DE LAVADORAS EN SERVICIO EN LA PESTAÑA DE ENTREGAS ---
+  function renderTodo() {
+    renderListaActivasEntrega();
+    renderMapa();
+    if (adminAutorizado) renderAdminTabla();
+  }
+
+  // Combina registros del servidor + entregas offline pendientes
+  function obtenerActivasCombinadas() {
+    const cola = obtenerCola();
+    const idsRecogidosOffline = new Set(
+      cola.filter(c => c.payload.action === "recoger").map(c => c.payload.id)
+    );
+
+    const delServidor = registros.filter(r =>
+      String(r.Estado || "").trim().toLowerCase() === "en servicio" &&
+      !idsRecogidosOffline.has(r.ID)
+    );
+
+    const entregasOffline = cola
+      .filter(c => c.payload.action === "registrar")
+      .map(c => ({
+        ID: c.localId,
+        Fecha: c.fecha,
+        HoraEntrega: c.hora,
+        Repartidor: c.payload.repartidor,
+        Lavadora: c.payload.lavadora,
+        Direccion: c.payload.direccion,
+        Lat: c.payload.lat,
+        Lng: c.payload.lng,
+        Estado: "En servicio",
+        esOffline: true
+      }));
+
+    return [...entregasOffline, ...delServidor];
+  }
+
   function renderListaActivasEntrega() {
-    const activas = registros.filter(r => String(r.Estado || "").trim().toLowerCase() === "en servicio");
+    const activas = obtenerActivasCombinadas();
     document.getElementById("countPendientes").textContent = activas.length;
     const contenedor = document.getElementById("listaActivasEntrega");
 
     if (activas.length === 0) {
-      contenedor.innerHTML = "<p style='color:#64748b; margin:6px 0 0;'>No hay lavadoras pendientes por recoger.</p>";
+      contenedor.innerHTML = "<p style='color:var(--muted); margin:4px 0 0; font-size:0.9rem;'>No hay lavadoras pendientes por recoger.</p>";
       return;
     }
 
@@ -562,18 +842,18 @@
       const lng = limpiarCoord(r.Lng);
       const nombreSeguro = escaparTexto(r.Lavadora);
       return `
-        <div class="item-row">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>🧺 ${r.Lavadora}</strong>
-            <span class="badge badge-active">En servicio</span>
+        <div class="item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:0.98rem;">🧺 ${r.Lavadora}</strong>
+            <span class="badge ${r.esOffline ? 'badge-offline' : 'badge-active'}">${r.esOffline ? 'Sin subir' : 'En servicio'}</span>
           </div>
-          <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
-          <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
-            👤 Entregó: ${r.Repartidor} | 🕒 ${formatearHora(r.HoraEntrega)} (${formatearFecha(r.Fecha)})
+          <div style="font-size:0.88rem; margin-top:4px; color:#1e293b;">📍 ${r.Direccion}</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            👥 ${r.Repartidor} · 🕒 ${formatearHora(r.HoraEntrega)}
           </div>
-          <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
             ${!isNaN(lat) && !isNaN(lng) ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" class="btn btn-dark btn-sm" style="text-decoration:none;">🧭 Ir</a>` : ''}
-            <button class="btn btn-success btn-sm" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">✅ Marcar Recogida</button>
+            ${!r.esOffline ? `<button class="btn btn-success btn-sm" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">✅ Recogida</button>` : ''}
           </div>
         </div>
       `;
@@ -582,32 +862,24 @@
 
   function renderMapa() {
     markersLayer.clearLayers();
-    const activas = registros.filter(r => {
-      const estado = String(r.Estado || "").trim().toLowerCase();
-      const lat = limpiarCoord(r.Lat);
-      const lng = limpiarCoord(r.Lng);
-      return estado === "en servicio" && !isNaN(lat) && !isNaN(lng);
-    });
-
+    const activas = obtenerActivasCombinadas().filter(r => !isNaN(limpiarCoord(r.Lat)) && !isNaN(limpiarCoord(r.Lng)));
     document.getElementById("contadorActivas").textContent = `Lavadoras en la calle: ${activas.length}`;
 
     const puntos = [];
     activas.forEach(r => {
       const lat = limpiarCoord(r.Lat);
       const lng = limpiarCoord(r.Lng);
-      const fechaLimpia = formatearFecha(r.Fecha);
-      const horaLimpia = formatearHora(r.HoraEntrega);
       const nombreSeguro = escaparTexto(r.Lavadora);
       puntos.push([lat, lng]);
 
       const popupHTML = `
         <strong>🧺 ${r.Lavadora}</strong><br>
         📍 ${r.Direccion}<br>
-        👤 Entregó: ${r.Repartidor}<br>
-        🕒 Hora: ${horaLimpia} (${fechaLimpia})<br>
+        👥 ${r.Repartidor}<br>
+        🕒 ${formatearHora(r.HoraEntrega)} (${formatearFecha(r.Fecha)})<br>
         <div style="margin-top:8px; display:flex; gap:6px; flex-direction:column;">
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="text-align:center; background:#111111; color:#FFD000; padding:7px; border-radius:6px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
-          <button onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:6px; font-weight:700; cursor:pointer;">✅ Marcar como Recogida</button>
+          <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" style="text-align:center; background:#121212; color:#FFD000; padding:7px; border-radius:8px; text-decoration:none; font-weight:700;">🧭 Cómo llegar</a>
+          ${!r.esOffline ? `<button onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')" style="background:#16a34a; color:white; border:none; padding:7px; border-radius:8px; font-weight:700; cursor:pointer;">✅ Marcar Recogida</button>` : ''}
         </div>
       `;
       L.marker([lat, lng]).bindPopup(popupHTML).addTo(markersLayer);
@@ -618,12 +890,26 @@
     }
   }
 
-  // --- MODAL DE RECOGIDA (QUIÉN RECOGIÓ + PRECIO) ---
+  // --- MODAL RECOGIDA Y DESLIZADOR DE PRECIO ---
+  function actualizarPrecioDisplay() {
+    const val = document.getElementById("sliderPrecio").value;
+    document.getElementById("precioDisplay").textContent = formatearPesos(val);
+  }
+
+  function ajustarPrecio(delta) {
+    const slider = document.getElementById("sliderPrecio");
+    let nuevo = Number(slider.value) + delta;
+    if (nuevo < 0) nuevo = 0;
+    if (nuevo > 50000) nuevo = 50000;
+    slider.value = nuevo;
+    actualizarPrecioDisplay();
+  }
+
   function abrirModalRecogida(id, nombre) {
     idRecogidaActual = id;
     document.getElementById("modalLavadoraNombre").textContent = `Lavadora: ${nombre}`;
-    document.getElementById("inputRecogio").value = "";
-    document.getElementById("inputPrecio").value = "";
+    document.getElementById("sliderPrecio").value = 15000;
+    actualizarPrecioDisplay();
     document.getElementById("modalRecogida").classList.add("abierto");
   }
 
@@ -633,36 +919,42 @@
   }
 
   async function confirmarRecogida() {
-    const recogio = document.getElementById("inputRecogio").value.trim();
-    const precio = document.getElementById("inputPrecio").value.trim();
-
-    if (!recogio) return alert("Escribe quién recogió la lavadora.");
-    if (!precio || isNaN(Number(precio))) return alert("Escribe el precio cobrado.");
+    const precio = Number(document.getElementById("sliderPrecio").value);
+    const payload = {
+      action: "recoger",
+      id: idRecogidaActual,
+      recogio: equipoRecogidaSel,
+      precio: precio
+    };
 
     const btn = document.getElementById("btnConfirmarRecogida");
     btn.disabled = true; btn.textContent = "Guardando...";
+
+    if (!navigator.onLine) {
+      encolarOffline(payload);
+      cerrarModalRecogida();
+      btn.disabled = false; btn.textContent = "Confirmar";
+      return;
+    }
 
     try {
       await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "recoger",
-          id: idRecogidaActual,
-          recogio: recogio,
-          precio: Number(precio)
-        })
+        body: JSON.stringify(payload)
       });
       cerrarModalRecogida();
-      alert("✅ Lavadora marcada como recogida.");
+      mostrarToast("✅ Recogida registrada correctamente.");
       cargarDatos();
     } catch (e) {
-      alert("Error al actualizar el estado.");
+      encolarOffline(payload);
+      cerrarModalRecogida();
     } finally {
       btn.disabled = false; btn.textContent = "Confirmar";
     }
   }
 
+  // --- ADMIN Y EXCEL ---
   function verificarPin() {
     if (document.getElementById("pinInput").value === PIN_ADMIN) {
       adminAutorizado = true;
@@ -670,7 +962,7 @@
       document.getElementById("adminPanel").style.display = "block";
       renderAdminTabla();
     } else {
-      alert("PIN incorrecto.");
+      mostrarToast("❌ PIN incorrecto.");
     }
   }
 
@@ -680,10 +972,10 @@
     const contenedor = document.getElementById("adminLista");
 
     const totalCobrado = filtrados.reduce((acc, r) => acc + (Number(r.Precio) || 0), 0);
-    document.getElementById("totalDia").textContent = `💰 Total cobrado en el día: ${formatearPesos(totalCobrado)}`;
+    document.getElementById("totalDia").textContent = `💰 Total del día: ${formatearPesos(totalCobrado)}`;
 
     if (filtrados.length === 0) {
-      contenedor.innerHTML = "<p style='color:#64748b;'>No hay registros para esta fecha.</p>";
+      contenedor.innerHTML = "<p style='color:var(--muted); margin:0;'>No hay registros para esta fecha.</p>";
       return;
     }
 
@@ -692,21 +984,21 @@
       const horaRec = formatearHora(r.HoraRecogida);
       const nombreSeguro = escaparTexto(r.Lavadora);
       return `
-        <div class="item-row">
+        <div class="item-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong>🧺 ${r.Lavadora}</strong>
             <span class="badge ${String(r.Estado).trim() === 'Recogida' ? 'badge-done' : 'badge-active'}">${r.Estado}</span>
           </div>
-          <div style="font-size:0.9rem; margin-top:4px;">📍 ${r.Direccion}</div>
-          <div style="font-size:0.82rem; color:#475569; margin-top:4px;">
-            👤 Entregó: ${r.Repartidor} | 🕒 ${horaEnt}
+          <div style="font-size:0.88rem; margin-top:4px;">📍 ${r.Direccion}</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            👥 Entregó: ${r.Repartidor} · 🕒 ${horaEnt}
           </div>
           ${String(r.Estado).trim() === 'Recogida' ? `
-            <div style="font-size:0.82rem; color:#166534; margin-top:3px; font-weight:600;">
-              ✅ Recogió: ${r.Recogio || 'N/A'} (${horaRec}) | 💰 ${formatearPesos(r.Precio)}
+            <div style="font-size:0.82rem; color:#166534; margin-top:4px; font-weight:700;">
+              ✅ Recogió: ${r.Recogio || 'N/A'} (${horaRec}) · 💰 ${formatearPesos(r.Precio)}
             </div>
           ` : `
-            <button class="btn btn-success btn-sm" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">Marcar Recogida</button>
+            <button class="btn btn-success btn-sm" style="margin-top:8px;" onclick="abrirModalRecogida('${r.ID}', '${nombreSeguro}')">✅ Marcar Recogida</button>
           `}
         </div>
       `;
@@ -716,8 +1008,7 @@
   function descargarExcel() {
     const fecha = document.getElementById("fechaFiltro").value;
     const filtrados = registros.filter(r => formatearFecha(r.Fecha) === fecha);
-
-    if (filtrados.length === 0) return alert("No hay datos en esa fecha para descargar.");
+    if (filtrados.length === 0) return mostrarToast("No hay datos en esa fecha.");
 
     const filasExcel = filtrados.map(r => ({
       "Fecha": formatearFecha(r.Fecha),
