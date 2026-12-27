@@ -140,6 +140,18 @@
       box-shadow: 0 3px 10px rgba(0,0,0,0.15);
     }
 
+    /* SUGERENCIAS GPS CERCANAS */
+    #sugerenciasCercanas {
+      display: none; margin-top: 8px; background: #eff6ff; border: 1px solid #bfdbfe;
+      border-radius: 12px; padding: 10px;
+    }
+    #sugerenciasCercanas.visible { display: block; }
+    .sugerencia-btn {
+      display: inline-block; background: white; border: 1px solid #93c5fd; color: #1e40af;
+      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 700;
+      margin: 4px 4px 0 0; cursor: pointer;
+    }
+
     /* BOTONES */
     .btn {
       width: 100%; padding: 14px; border: none; border-radius: 12px;
@@ -153,6 +165,7 @@
     .btn-blue { background: var(--azul); color: white; box-shadow: none; }
     .btn-outline { background: #f8fafc; color: var(--negro); border: 1.5px solid #cbd5e1; box-shadow: none; }
     .btn-success { background: var(--verde); color: white; box-shadow: none; }
+    .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; box-shadow: none; }
     .btn-sm { padding: 8px 11px; font-size: 0.78rem; margin-top: 0; width: auto; display: inline-flex; align-items: center; gap: 4px; border-radius: 10px; }
 
     .gps-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 6px; }
@@ -192,8 +205,9 @@
     .badge-done { background: #dcfce7; color: #166534; }
     .badge-offline { background: #ffedd5; color: #9a3412; }
     .badge-deuda { background: #fee2e2; color: #991b1b; }
+    .badge-pagado { background: #dcfce7; color: #166534; }
 
-    /* DESLIZADOR DE PRECIO Y SWITCH DE DEUDA */
+    /* DESLIZADOR DE PRECIO Y SWITCHES */
     .precio-box {
       background: #f8fafc; border: 1.5px solid var(--borde); border-radius: 14px;
       padding: 12px; text-align: center; margin-top: 6px;
@@ -214,15 +228,23 @@
       background: var(--negro); border: 3px solid var(--amarillo); cursor: pointer;
     }
 
-    .deuda-toggle {
+    .toggle-box {
       display: flex; align-items: center; justify-content: space-between;
-      background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 12px;
-      padding: 11px 14px; margin-top: 12px; cursor: pointer;
+      border-radius: 12px; padding: 11px 14px; margin-top: 12px; cursor: pointer;
     }
-    .deuda-toggle span { font-size: 0.88rem; font-weight: 800; color: #991b1b; }
-    .deuda-toggle input { width: 20px; height: 20px; accent-color: var(--rojo); cursor: pointer; }
-    #bloqueDeudaModal { display: none; margin-top: 10px; background: #fff5f5; padding: 12px; border-radius: 12px; border: 1px solid #fecaca; }
-    #bloqueDeudaModal.visible { display: block; }
+    .toggle-box span { font-size: 0.88rem; font-weight: 800; }
+    .toggle-box input { width: 20px; height: 20px; cursor: pointer; }
+
+    .toggle-adelanto { background: #f0fdf4; border: 1.5px solid #86efac; }
+    .toggle-adelanto span { color: #166534; }
+    .toggle-adelanto input { accent-color: var(--verde); }
+
+    .toggle-deuda { background: #fef2f2; border: 1.5px solid #fecaca; }
+    .toggle-deuda span { color: #991b1b; }
+    .toggle-deuda input { accent-color: var(--rojo); }
+
+    .sub-panel { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; }
+    .sub-panel.visible { display: block; }
 
     /* MODALES */
     .modal-overlay {
@@ -272,6 +294,10 @@
 <!-- NOTIFICACIÓN -->
 <div id="toast"></div>
 
+<!-- LISTAS DE AUTOCOMPLETADO -->
+<datalist id="listaLavadoras"></datalist>
+<datalist id="listaDirecciones"></datalist>
+
 <!-- ENCABEZADO -->
 <header>
   <div class="brand">
@@ -304,20 +330,44 @@
     <div id="chipsEntrega" class="chips-grid"></div>
 
     <label>Nombre de la lavadora</label>
-    <input type="text" id="lavadora" placeholder="Ej: La Consentida, LG Azul, #04">
-
-    <label>Dirección escrita</label>
-    <input type="text" id="direccion" placeholder="Ej: Calle 12 # 4-20, Barrio Centro">
+    <input type="text" id="lavadora" list="listaLavadoras" autocomplete="off" placeholder="Escribe para ver sugerencias (ej: Ericka)">
 
     <label>Ubicación GPS</label>
     <div class="gps-row">
       <button type="button" class="btn btn-dark" style="margin-top:0;" onclick="capturarGPS()">📍 Capturar GPS</button>
       <button type="button" class="btn btn-outline" id="btnToggleMapa" style="margin-top:0; width:auto; padding:0 14px;" onclick="toggleMiniMap()">🗺️ Mapa</button>
     </div>
-    <div id="coordsInfo" class="coords-pill">Toca "Capturar GPS" o abre el mapa para ubicar el pin.</div>
+    <div id="coordsInfo" class="coords-pill">Toca "Capturar GPS" para ubicar y detectar clientes frecuentes.</div>
+
+    <!-- SUGERENCIAS DE DIRECCIONES CERCANAS POR GPS -->
+    <div id="sugerenciasCercanas">
+      <div style="font-size:0.78rem; font-weight:800; color:#1e40af; margin-bottom:4px;">📍 Clientes frecuentes en esta zona (toca para usar):</div>
+      <div id="botonesCercanas"></div>
+    </div>
 
     <div id="miniMapWrapper">
       <div id="miniMap"></div>
+    </div>
+
+    <label>Dirección escrita</label>
+    <input type="text" id="direccion" list="listaDirecciones" autocomplete="off" placeholder="Ej: Calle 12 # 4-20, Barrio Centro">
+
+    <!-- PAGO POR ADELANTADO -->
+    <label class="toggle-box toggle-adelanto">
+      <span>💵 ¿Pagó por adelantado?</span>
+      <input type="checkbox" id="checkAdelanto" onchange="toggleBloqueAdelanto()">
+    </label>
+
+    <div id="bloqueAdelanto" class="sub-panel" style="background:#f0fdf4; border:1px solid #86efac;">
+      <label style="margin-top:0; color:#166534;">Monto pagado por adelantado</label>
+      <div class="precio-box" style="margin-top:4px; background:white;">
+        <div id="adelantoDisplay" class="precio-valor" style="font-size:1.5rem;">$15.000</div>
+        <div class="slider-controls">
+          <button type="button" class="btn-step" onclick="ajustarAdelanto(-1000)">−</button>
+          <input type="range" id="sliderAdelanto" min="1000" max="50000" step="1000" value="15000" oninput="actualizarAdelantoDisplay()">
+          <button type="button" class="btn-step" onclick="ajustarAdelanto(1000)">+</button>
+        </div>
+      </div>
     </div>
 
     <button type="button" class="btn" id="btnGuardar" onclick="guardarEntrega()">💾 Registrar Entrega</button>
@@ -392,7 +442,8 @@
 <div id="modalRecogida" class="modal-overlay">
   <div class="modal-box">
     <h3 class="card-title" style="margin-bottom:4px;">✅ Registrar Recogida</h3>
-    <p id="modalLavadoraNombre" style="margin:0 0 12px; font-size:0.88rem; font-weight:700; color:var(--muted);"></p>
+    <p id="modalLavadoraNombre" style="margin:0 0 8px; font-size:0.88rem; font-weight:700; color:var(--muted);"></p>
+    <div id="avisoAdelantoModal" style="display:none; background:#dcfce7; color:#166534; padding:10px; border-radius:10px; font-size:0.85rem; font-weight:800; margin-bottom:12px;"></div>
 
     <label style="margin-top:0;">¿Quién recogió?</label>
     <div id="chipsRecogida" class="chips-grid"></div>
@@ -407,12 +458,12 @@
       </div>
     </div>
 
-    <label class="deuda-toggle">
+    <label class="toggle-box toggle-deuda">
       <span>⚠️ ¿Pagó incompleto / Quedó debiendo?</span>
       <input type="checkbox" id="checkDeuda" onchange="toggleBloqueDeuda()">
     </label>
 
-    <div id="bloqueDeudaModal">
+    <div id="bloqueDeudaModal" class="sub-panel" style="background:#fff5f5; border:1px solid #fecaca;">
       <label style="margin-top:0; color:#991b1b;">¿Cuánto pagó hoy? ($)</label>
       <input type="number" id="inputAbono" inputmode="numeric" value="0" min="0" oninput="calcularRestanteDeuda()">
       <div id="textoRestante" style="margin-top:8px; font-weight:800; color:#dc2626; font-size:0.92rem;">Queda debiendo: $15.000</div>
@@ -434,10 +485,10 @@
     <div id="chipsEditar" class="chips-grid"></div>
 
     <label>Nombre de la lavadora</label>
-    <input type="text" id="editLavadora">
+    <input type="text" id="editLavadora" list="listaLavadoras">
 
     <label>Dirección escrita</label>
-    <input type="text" id="editDireccion">
+    <input type="text" id="editDireccion" list="listaDirecciones">
 
     <div style="display:flex; gap:10px; margin-top:18px;">
       <button type="button" class="btn btn-outline" style="margin:0;" onclick="cerrarModalEditar()">Cancelar</button>
@@ -488,7 +539,7 @@
   let sincronizando = false;
 
   window.onload = () => {
-    setTimeout(() => document.getElementById("splash").classList.add("oculto"), 1100);
+    setTimeout(() => document.getElementById("splash").classList.add("oculto"), 1000);
 
     renderChips("chipsEntrega", equipoEntregaSel, val => { equipoEntregaSel = val; });
     renderChips("chipsRecogida", equipoRecogidaSel, val => { equipoRecogidaSel = val; });
@@ -502,7 +553,6 @@
       if (cache) registros = JSON.parse(cache);
     } catch (e) {}
 
-    // Iniciar Mapas (solo si Leaflet cargó)
     if (typeof L !== "undefined") {
       miniMap = L.map('miniMap').setView(CENTRO_INICIAL, 15);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(miniMap);
@@ -535,6 +585,65 @@
       sincronizarCola().then(() => cargarDatos());
     }
   };
+
+  // --- AUTOCOMPLETADO Y CLIENTES FRECUENTES POR GPS ---
+  function actualizarAutocompletado() {
+    const lavadorasUnicas = [...new Set(registros.map(r => String(r.Lavadora || "").trim()).filter(Boolean))].sort();
+    const direccionesUnicas = [...new Set(registros.map(r => String(r.Direccion || "").trim()).filter(Boolean))].sort();
+
+    document.getElementById("listaLavadoras").innerHTML = lavadorasUnicas
+      .map(l => `<option value="${escaparTexto(l)}">`).join("");
+
+    document.getElementById("listaDirecciones").innerHTML = direccionesUnicas
+      .map(d => `<option value="${escaparTexto(d)}">`).join("");
+  }
+
+  function distanciaMetros(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function buscarClientesCercanos(lat, lng) {
+    const caja = document.getElementById("sugerenciasCercanas");
+    const cont = document.getElementById("botonesCercanas");
+    const vistas = new Set();
+    const cercanas = [];
+
+    registros.forEach(r => {
+      const rLat = limpiarCoord(r.Lat);
+      const rLng = limpiarCoord(r.Lng);
+      const dir = String(r.Direccion || "").trim();
+      if (!dir || isNaN(rLat) || isNaN(rLng)) return;
+
+      const dist = distanciaMetros(lat, lng, rLat, rLng);
+      if (dist <= 80 && !vistas.has(dir.toLowerCase())) {
+        vistas.add(dir.toLowerCase());
+        cercanas.push({ dir, dist: Math.round(dist) });
+      }
+    });
+
+    cercanas.sort((a, b) => a.dist - b.dist);
+
+    if (cercanas.length === 0) {
+      caja.classList.remove("visible");
+      return;
+    }
+
+    cont.innerHTML = cercanas.slice(0, 4).map(c =>
+      `<button type="button" class="sugerencia-btn" onclick="usarDireccionCercana('${escaparTexto(c.dir)}')">📍 ${c.dir} (${c.dist}m)</button>`
+    ).join("");
+    caja.classList.add("visible");
+  }
+
+  function usarDireccionCercana(dir) {
+    document.getElementById("direccion").value = dir;
+    mostrarToast("📍 Dirección seleccionada.");
+  }
 
   // --- UI HELPERS ---
   function renderChips(containerId, seleccionado, onSelect) {
@@ -731,6 +840,24 @@
     return String(txt || "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
   }
 
+  // --- ADELANTO EN ENTREGA ---
+  function toggleBloqueAdelanto() {
+    const checked = document.getElementById("checkAdelanto").checked;
+    document.getElementById("bloqueAdelanto").classList.toggle("visible", checked);
+  }
+  function actualizarAdelantoDisplay() {
+    const val = Number(document.getElementById("sliderAdelanto").value);
+    document.getElementById("adelantoDisplay").textContent = formatearPesos(val);
+  }
+  function ajustarAdelanto(delta) {
+    const slider = document.getElementById("sliderAdelanto");
+    let nuevo = Number(slider.value) + delta;
+    if (nuevo < 1000) nuevo = 1000;
+    if (nuevo > 50000) nuevo = 50000;
+    slider.value = nuevo;
+    actualizarAdelantoDisplay();
+  }
+
   // --- NAVEGACIÓN ---
   function toggleMiniMap() {
     const wrapper = document.getElementById("miniMapWrapper");
@@ -763,6 +890,7 @@
     const pill = document.getElementById("coordsInfo");
     pill.textContent = `✅ Ubicación lista: ${latActual}, ${lngActual}`;
     pill.classList.add("ok");
+    buscarClientesCercanos(Number(lat), Number(lng));
   }
 
   function capturarGPS() {
@@ -788,6 +916,8 @@
   async function guardarEntrega() {
     const lavadora = document.getElementById("lavadora").value.trim();
     const direccion = document.getElementById("direccion").value.trim();
+    const conAdelanto = document.getElementById("checkAdelanto").checked;
+    const adelanto = conAdelanto ? Number(document.getElementById("sliderAdelanto").value) : 0;
 
     if (!lavadora || !direccion) return mostrarToast("⚠️ Escribe la lavadora y la dirección.");
     if (!latActual || !lngActual) return mostrarToast("⚠️ Captura el GPS o ubica el pin en el mapa.");
@@ -796,7 +926,8 @@
       action: "registrar",
       repartidor: equipoEntregaSel,
       lavadora, direccion,
-      lat: latActual, lng: lngActual
+      lat: latActual, lng: lngActual,
+      adelanto: adelanto
     };
 
     const btn = document.getElementById("btnGuardar");
@@ -805,6 +936,9 @@
     const limpiar = () => {
       document.getElementById("lavadora").value = "";
       document.getElementById("direccion").value = "";
+      document.getElementById("checkAdelanto").checked = false;
+      document.getElementById("bloqueAdelanto").classList.remove("visible");
+      document.getElementById("sugerenciasCercanas").classList.remove("visible");
     };
 
     if (!navigator.onLine) {
@@ -820,7 +954,7 @@
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
-      mostrarToast("✅ Entrega registrada.");
+      mostrarToast(adelanto > 0 ? "✅ Entrega registrada (Pagada por adelantado)." : "✅ Entrega registrada.");
       limpiar();
       cargarDatos();
     } catch (e) {
@@ -845,6 +979,7 @@
   }
 
   function renderTodo() {
+    actualizarAutocompletado();
     renderListaActivasEntrega();
     renderMapa();
     renderDeudas();
@@ -863,7 +998,7 @@
       ID: c.localId, Fecha: c.fecha, HoraEntrega: c.hora,
       Repartidor: c.payload.repartidor, Lavadora: c.payload.lavadora,
       Direccion: c.payload.direccion, Lat: c.payload.lat, Lng: c.payload.lng,
-      Estado: "En servicio", esOffline: true
+      Estado: "En servicio", Pagado: c.payload.adelanto || 0, esOffline: true
     }));
 
     return [...entregasOffline, ...delServidor];
@@ -883,11 +1018,15 @@
       const lat = limpiarCoord(r.Lat);
       const lng = limpiarCoord(r.Lng);
       const nombreSeguro = escaparTexto(r.Lavadora);
+      const pagado = Number(r.Pagado) || 0;
       return `
         <div class="item-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <strong style="font-size:0.98rem;">🧺 ${r.Lavadora}</strong>
-            <span class="badge ${r.esOffline ? 'badge-offline' : 'badge-active'}">${r.esOffline ? 'Sin subir' : 'En servicio'}</span>
+            <div style="display:flex; gap:4px;">
+              ${pagado > 0 ? `<span class="badge badge-pagado">💵 Pagado ${formatearPesos(pagado)}</span>` : ''}
+              <span class="badge ${r.esOffline ? 'badge-offline' : 'badge-active'}">${r.esOffline ? 'Sin subir' : 'En servicio'}</span>
+            </div>
           </div>
           <div style="font-size:0.88rem; margin-top:4px;">📍 ${r.Direccion}</div>
           <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
@@ -914,10 +1053,11 @@
       const lat = limpiarCoord(r.Lat);
       const lng = limpiarCoord(r.Lng);
       const nombreSeguro = escaparTexto(r.Lavadora);
+      const pagado = Number(r.Pagado) || 0;
       puntos.push([lat, lng]);
 
       const popupHTML = `
-        <strong>🧺 ${r.Lavadora}</strong><br>
+        <strong>🧺 ${r.Lavadora}</strong> ${pagado > 0 ? '<span style="color:#16a34a; font-weight:800;">(💵 Pagada)</span>' : ''}<br>
         📍 ${r.Direccion}<br>
         👥 ${r.Repartidor}<br>
         🕒 ${formatearHora(r.HoraEntrega)} (${formatearFecha(r.Fecha)})<br>
@@ -947,8 +1087,7 @@
 
     const badge = document.getElementById("badgeDeudasNav");
     badge.textContent = conDeuda.length;
-    if (conDeuda.length > 0) badge.classList.add("visible");
-    else badge.classList.remove("visible");
+    badge.classList.toggle("visible", conDeuda.length > 0);
 
     const contenedor = document.getElementById("listaDeudas");
     if (conDeuda.length === 0) {
@@ -979,10 +1118,7 @@
     if (!confirm(`¿Confirmas que ya pagaron los ${formatearPesos(monto)} de "${direccion}"?`)) return;
     const payload = { action: "pagar_deuda", id: id };
 
-    if (!navigator.onLine) {
-      encolarOffline(payload);
-      return;
-    }
+    if (!navigator.onLine) { encolarOffline(payload); return; }
     try {
       await fetch(SCRIPT_URL, {
         method: "POST",
@@ -991,9 +1127,24 @@
       });
       mostrarToast("💵 Deuda marcada como pagada.");
       cargarDatos();
-    } catch (e) {
-      encolarOffline(payload);
-    }
+    } catch (e) { encolarOffline(payload); }
+  }
+
+  // --- DESHACER RECOGIDA POR ERROR ---
+  async function deshacerRecogida(id, nombre) {
+    if (!confirm(`¿Devolver "${nombre}" al estado "En servicio" (como si no se hubiera recogido)?`)) return;
+    const payload = { action: "deshacer_recogida", id: id };
+
+    if (!navigator.onLine) { encolarOffline(payload); return; }
+    try {
+      await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      mostrarToast("↩️ Lavadora devuelta a En servicio.");
+      cargarDatos();
+    } catch (e) { encolarOffline(payload); }
   }
 
   // --- MODAL EDITAR ENTREGA ---
@@ -1019,11 +1170,8 @@
     if (!lavadora || !direccion) return mostrarToast("⚠️ Completa lavadora y dirección.");
 
     const payload = {
-      action: "editar",
-      id: idEditarActual,
-      repartidor: equipoEditarSel,
-      lavadora,
-      direccion
+      action: "editar", id: idEditarActual,
+      repartidor: equipoEditarSel, lavadora, direccion
     };
 
     const btn = document.getElementById("btnGuardarEdicion");
@@ -1090,8 +1238,20 @@
 
   function abrirModalRecogida(id, nombre) {
     idRecogidaActual = id;
+    const item = registros.find(r => r.ID === id);
+    const pagadoPrevio = item ? (Number(item.Pagado) || 0) : 0;
+
     document.getElementById("modalLavadoraNombre").textContent = `Lavadora: ${nombre}`;
-    document.getElementById("sliderPrecio").value = 15000;
+    const aviso = document.getElementById("avisoAdelantoModal");
+    if (pagadoPrevio > 0) {
+      aviso.textContent = `💵 Este cliente ya pagó ${formatearPesos(pagadoPrevio)} por adelantado.`;
+      aviso.style.display = "block";
+      document.getElementById("sliderPrecio").value = Math.min(50000, pagadoPrevio);
+    } else {
+      aviso.style.display = "none";
+      document.getElementById("sliderPrecio").value = 15000;
+    }
+
     document.getElementById("checkDeuda").checked = false;
     document.getElementById("bloqueDeudaModal").classList.remove("visible");
     actualizarPrecioDisplay();
@@ -1109,11 +1269,8 @@
     const pagado = conDeuda ? Math.min(precio, Math.max(0, Number(document.getElementById("inputAbono").value) || 0)) : precio;
 
     const payload = {
-      action: "recoger",
-      id: idRecogidaActual,
-      recogio: equipoRecogidaSel,
-      precio: precio,
-      pagado: pagado
+      action: "recoger", id: idRecogidaActual,
+      recogio: equipoRecogidaSel, precio, pagado
     };
 
     const btn = document.getElementById("btnConfirmarRecogida");
@@ -1133,7 +1290,7 @@
         body: JSON.stringify(payload)
       });
       cerrarModalRecogida();
-      mostrarToast(conDeuda && (precio - pagado > 0) ? "⚠️ Recogida guardada con deuda pendiente." : "✅ Recogida registrada.");
+      mostrarToast(conDeuda && (precio - pagado > 0) ? "⚠️ Recogida guardada con deuda." : "✅ Recogida registrada.");
       cargarDatos();
     } catch (e) {
       encolarOffline(payload);
@@ -1191,6 +1348,9 @@
           ${String(r.Estado).trim() === 'Recogida' ? `
             <div style="font-size:0.82rem; color:#166534; margin-top:4px; font-weight:700;">
               ✅ Recogió: ${r.Recogio || 'N/A'} (${horaRec}) · 💰 Total: ${formatearPesos(r.Precio)}
+            </div>
+            <div style="margin-top:8px;">
+              <button class="btn btn-warn btn-sm" onclick="deshacerRecogida('${r.ID}', '${nombreSeguro}')">↩️ Devolver a En servicio</button>
             </div>
           ` : `
             <div style="display:flex; gap:6px; margin-top:8px;">
