@@ -122,11 +122,11 @@
 
     /* FORMULARIOS */
     label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 0.85rem; color: #334155; }
-    input[type="text"], input[type="password"], input[type="date"], input[type="number"] {
+    input[type="text"], input[type="password"], input[type="date"], input[type="number"], select {
       width: 100%; padding: 13px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px;
       font-size: 1rem; background: #f8fafc; transition: all 0.2s; color: var(--texto);
     }
-    input:focus { outline: none; border-color: var(--naranja); background: #fff; box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.15); }
+    input:focus, select:focus { outline: none; border-color: var(--naranja); background: #fff; box-shadow: 0 0 0 3px rgba(255, 149, 0, 0.15); }
 
     /* CHIPS DE EQUIPOS */
     .chips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -330,7 +330,10 @@
     <div id="chipsEntrega" class="chips-grid"></div>
 
     <label>Nombre de la lavadora</label>
-    <input type="text" id="lavadora" list="listaLavadoras" autocomplete="off" placeholder="Escribe para ver sugerencias (ej: Ericka)">
+    <select id="lavadoraSelect" onchange="toggleOtraLavadora()">
+      <option value="">-- Selecciona una lavadora --</option>
+    </select>
+    <input type="text" id="lavadoraOtra" placeholder="Escribe el nombre de la nueva lavadora" style="display:none; margin-top:8px;">
 
     <label>Ubicación GPS</label>
     <div class="gps-row">
@@ -521,6 +524,7 @@
     "Fernanda y Emanuel",
     "Emanuel y Jose"
   ];
+  const LAVADORAS_OFICIALES = []; // Opcional: puedes agregar nombres fijos aquí si deseas
   const KEY_CACHE = "avila_registros_cache";
   const KEY_COLA = "avila_cola_offline";
   // =================================================
@@ -586,16 +590,45 @@
     }
   };
 
-  // --- AUTOCOMPLETADO Y CLIENTES FRECUENTES POR GPS ---
-  function actualizarAutocompletado() {
-    const lavadorasUnicas = [...new Set(registros.map(r => String(r.Lavadora || "").trim()).filter(Boolean))].sort();
-    const direccionesUnicas = [...new Set(registros.map(r => String(r.Direccion || "").trim()).filter(Boolean))].sort();
+  // --- MENÚ DESPLEGABLE DE LAVADORAS Y CLIENTES FRECUENTES ---
+  function normalizarNombre(txt) {
+    return String(txt || "")
+      .trim()
+      .replace(/\b(numero|número|num\.?|no\.?)\s*/gi, "#")
+      .replace(/\s+/g, " ");
+  }
 
-    document.getElementById("listaLavadoras").innerHTML = lavadorasUnicas
+  function actualizarAutocompletado() {
+    const mapaUnico = new Map();
+    [...LAVADORAS_OFICIALES, ...registros.map(r => r.Lavadora)].forEach(nombre => {
+      const limpio = normalizarNombre(nombre);
+      if (limpio && !mapaUnico.has(limpio.toLowerCase())) {
+        mapaUnico.set(limpio.toLowerCase(), limpio);
+      }
+    });
+
+    const listaFinal = [...mapaUnico.values()].sort((a, b) => a.localeCompare(b, 'es'));
+
+    const select = document.getElementById("lavadoraSelect");
+    const valorPrevio = select.value;
+    select.innerHTML = `<option value="">-- Selecciona una lavadora --</option>` +
+      listaFinal.map(l => `<option value="${escaparTexto(l)}">${l}</option>`).join("") +
+      `<option value="__OTRA__">➕ Otra (escribir nueva)...</option>`;
+    if (valorPrevio) select.value = valorPrevio;
+
+    document.getElementById("listaLavadoras").innerHTML = listaFinal
       .map(l => `<option value="${escaparTexto(l)}">`).join("");
 
+    const direccionesUnicas = [...new Set(registros.map(r => String(r.Direccion || "").trim()).filter(Boolean))].sort();
     document.getElementById("listaDirecciones").innerHTML = direccionesUnicas
       .map(d => `<option value="${escaparTexto(d)}">`).join("");
+  }
+
+  function toggleOtraLavadora() {
+    const sel = document.getElementById("lavadoraSelect").value;
+    const inputOtra = document.getElementById("lavadoraOtra");
+    inputOtra.style.display = sel === "__OTRA__" ? "block" : "none";
+    if (sel === "__OTRA__") inputOtra.focus();
   }
 
   function distanciaMetros(lat1, lon1, lat2, lon2) {
@@ -914,12 +947,16 @@
 
   // --- GUARDAR ENTREGA ---
   async function guardarEntrega() {
-    const lavadora = document.getElementById("lavadora").value.trim();
+    const selLav = document.getElementById("lavadoraSelect").value;
+    const lavadora = selLav === "__OTRA__"
+      ? normalizarNombre(document.getElementById("lavadoraOtra").value)
+      : selLav;
     const direccion = document.getElementById("direccion").value.trim();
     const conAdelanto = document.getElementById("checkAdelanto").checked;
     const adelanto = conAdelanto ? Number(document.getElementById("sliderAdelanto").value) : 0;
 
-    if (!lavadora || !direccion) return mostrarToast("⚠️ Escribe la lavadora y la dirección.");
+    if (!lavadora) return mostrarToast("⚠️ Selecciona o escribe el nombre de la lavadora.");
+    if (!direccion) return mostrarToast("⚠️ Escribe la dirección.");
     if (!latActual || !lngActual) return mostrarToast("⚠️ Captura el GPS o ubica el pin en el mapa.");
 
     const payload = {
@@ -934,7 +971,9 @@
     btn.disabled = true; btn.textContent = "Guardando...";
 
     const limpiar = () => {
-      document.getElementById("lavadora").value = "";
+      document.getElementById("lavadoraSelect").value = "";
+      document.getElementById("lavadoraOtra").value = "";
+      document.getElementById("lavadoraOtra").style.display = "none";
       document.getElementById("direccion").value = "";
       document.getElementById("checkAdelanto").checked = false;
       document.getElementById("bloqueAdelanto").classList.remove("visible");
@@ -1165,7 +1204,7 @@
   }
 
   async function guardarEdicion() {
-    const lavadora = document.getElementById("editLavadora").value.trim();
+    const lavadora = normalizarNombre(document.getElementById("editLavadora").value);
     const direccion = document.getElementById("editDireccion").value.trim();
     if (!lavadora || !direccion) return mostrarToast("⚠️ Completa lavadora y dirección.");
 
