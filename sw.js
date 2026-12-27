@@ -1,4 +1,4 @@
-const CACHE_NAME = "avilaexpress-v2";
+const CACHE_NAME = "avilaexpress-v3";
 const ARCHIVOS = [
   "./",
   "./index.html",
